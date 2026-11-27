@@ -110,7 +110,22 @@ const TYPO_MAP: Record<string, string> = {
   hii: 'hi',
   hiii: 'hi',
   heyy: 'hey',
+  heyyy: 'hey',
   hy: 'hi',
+  hyy: 'hi',
+  hyyy: 'hi',
+  hw: 'how',
+  hru: 'how are you',
+  hyd: 'how are you doing',
+  hows: "how's",
+  doin: 'doing',
+  doiing: 'doing',
+  gm: 'good morning',
+  ge: 'good evening',
+  gn: 'good night',
+  gud: 'good',
+  mrng: 'morning',
+  evng: 'evening',
   thx: 'thanks',
   thnx: 'thanks',
   thanku: 'thank you',
@@ -254,32 +269,58 @@ function getLastTopicFromHistory(history: KairoHistoryItem[]): KairoIntent | nul
   return null;
 }
 
-export function classifyIntent(rawQuery: string, history: KairoHistoryItem[] = []): KairoIntent {
-  const q = normalizeQuery(rawQuery);
+function classifyCasualIntent(q: string): 'Greeting' | 'SmallTalk' | null {
+  const normalized = q
+    .replace(/\b(?:h+i+|h+y+|h+e+l+o+|h+e+y+)\b/gi, (m) => (m[1]?.toLowerCase() === 'e' && m.toLowerCase().includes('l') ? 'hello' : m[1]?.toLowerCase() === 'e' ? 'hey' : 'hi'))
+    .replace(/\b(?:good\s+)?(?:mrng|morning)\b/gi, 'good morning')
+    .replace(/\b(?:good\s+)?(?:afternoon)\b/gi, 'good afternoon')
+    .replace(/\b(?:good\s+)?(?:evng|evening)\b/gi, 'good evening')
+    .trim();
 
-  if (isPrivateIdentifierQuery(q)) {
-    return 'PrivateIdGuard';
+  // Small-talk phrases (including mixed greeting + small talk such as "hy how are you" or "hey, how's it going?")
+  const smallTalkPatterns: RegExp[] = [
+    /\bhow\s*(?:are|r)\s*(?:you|u|ya)(?:\s+(?:doing|feeling))?(?:\s+today)?\b/i,
+    /\bhow\s*(?:'s|s|\s+is)\s*(?:it\s+going|everything|life|your\s+day|ur\s+day)\b/i,
+    /\bhow\s*(?:have\s+(?:you|u)\s+been|(?:are|r)\s*things|(?:you|u)\s+doing)\b/i,
+    /\bhope\s+(?:you\s*(?:'re|re|are)\s+|u\s*(?:r|are)\s+|you\s+)?(?:doing\s+)?(?:well|good|great|fine|okay)\b/i,
+    /\b(?:all|everything)\s*(?:is\s*)?(?:well|good|ok|okay|great|fine)\b/i,
+    /\b(?:what\s*(?:'s|s|\s+is)?\s*up|wassup|wasup|sup)\b/i,
+    /\b(?:thanks|thank\s*(?:you|u))(?:\s+(?:a\s+lot|so\s+much|very\s+much|kairo))?\b/i,
+    /\b(?:nice\s+(?:to\s+)?(?:meet|chat(?:ting)?|talk(?:ing)?)(?:\s+(?:to|with)\s+(?:you|u))?)\b/i,
+    /\b(?:bye+|good\s*bye+|cya|see\s*(?:you|ya)(?:\s+(?:soon|later))?|take\s+care|have\s+a\s+(?:nice|good|great)\s+day)\b/i,
+    /^(?:(?:hi|hello|hey|yo|namaste|greetings|good\s*(?:morning|afternoon|evening|night))(?:\s+(?:there|kairo|assistant|bot|ai))?\s+)*(?:ok+|okay+|alright+|cool+|nice+|great+|awesome+|got\s*it|sounds\s*good|no\s*problem|np|fine+)(?:\s+(?:kairo|thanks|thank\s*you))?$/i
+  ];
+
+  const greetingPart = /\b(?:hi|hello|hey|yo|namaste|greetings|good\s*(?:morning|afternoon|evening|night))\b/gi;
+  const fillerTokens = new Set(['there', 'kairo', 'assistant', 'bot', 'ai', 'and', 'so', 'too', 'today', 'buddy', 'mate', 'friend', 'please', 'pls', 'am', 'doing', 'you', 'i', "i'm", 'im', 'just', 'very', 'really']);
+
+  for (const rx of smallTalkPatterns) {
+    if (rx.test(normalized)) {
+      let stripped = normalized.replace(new RegExp(rx.source, 'gi'), ' ');
+      for (const extraRx of smallTalkPatterns.slice(0, 9)) {
+        stripped = stripped.replace(new RegExp(extraRx.source, 'gi'), ' ');
+      }
+      stripped = stripped.replace(greetingPart, ' ').trim();
+      const leftovers = stripped ? stripped.split(/\s+/).filter((t) => t && !fillerTokens.has(t.toLowerCase())) : [];
+      if (leftovers.length === 0) {
+        return 'SmallTalk';
+      }
+    }
   }
 
-  // 1. Pure Greetings
-  if (
-    /^(hi+|hello+|hey+|yo|namaste|greetings|good\s*(morning|afternoon|evening)|hi\s+kairo|hello\s+kairo|hey\s+kairo)[!?. ]*$/i.test(
-      q
-    )
-  ) {
+  // Pure Greetings (single or repeated greetings with optional recipient/fillers)
+  const withoutGreetings = normalized.replace(greetingPart, ' ').trim();
+  const greetingLeftovers = withoutGreetings
+    ? withoutGreetings.split(/\s+/).filter((t) => t && !fillerTokens.has(t.toLowerCase()))
+    : [];
+  if (greetingPart.test(normalized) && greetingLeftovers.length === 0) {
     return 'Greeting';
   }
 
-  // 2. Casual Small Talk & Acknowledgments
-  if (
-    /^(how\s*(are|r)\s*(you|u)|how('s|\s+is)\s*it\s*going|how\s*(are|r)\s*things|all\s*(well|good|ok|okay)|everything\s*(good|ok|well)|what'?s\s*up|wassup|sup|thanks(\s*(a\s*lot|so\s*much|kairo))?|thank\s*you(\s*(so\s*much|kairo))?|okay+|ok+|alright+|cool+|nice+|great+|awesome+|got\s*it|sounds\s*good|bye+|goodbye+|see\s*(you|ya))[!?. ]*$/i.test(
-      q
-    )
-  ) {
-    return 'SmallTalk';
-  }
+  return null;
+}
 
-  // Check portfolio-specific intents
+function classifyPortfolioTopic(q: string): KairoIntent | null {
   if (/\b(certifications?|certificates?|certs?|badges?|licenses?|diplomas?)\b/.test(q)) {
     return 'Certifications';
   }
@@ -316,6 +357,28 @@ export function classifyIntent(rawQuery: string, history: KairoHistoryItem[] = [
     return 'Profile';
   }
 
+  return null;
+}
+
+export function classifyIntent(rawQuery: string, history: KairoHistoryItem[] = []): KairoIntent {
+  const q = normalizeQuery(rawQuery);
+
+  if (isPrivateIdentifierQuery(q)) {
+    return 'PrivateIdGuard';
+  }
+
+  // Genuine portfolio topics take priority over small talk if a message asks about Pawan too (e.g., "Hi how are you, what are his skills?")
+  const portfolioIntent = classifyPortfolioTopic(q);
+  if (portfolioIntent) {
+    return portfolioIntent;
+  }
+
+  // Greetings & Small Talk (before clarification and history continuation)
+  const casualIntent = classifyCasualIntent(q);
+  if (casualIntent) {
+    return casualIntent;
+  }
+
   // Follow-up continuation cues using immediate conversation context
   if (
     history.length > 0 &&
@@ -349,6 +412,15 @@ export function buildConversationalReply(
   }
 
   if (intent === 'Greeting') {
+    if (/\bgood\s*morning\b/i.test(q)) {
+      return 'Good morning! 👋 Welcome. What would you like to know about Pawan?';
+    }
+    if (/\bgood\s*afternoon\b/i.test(q)) {
+      return 'Good afternoon! 👋 Welcome. What would you like to know about Pawan?';
+    }
+    if (/\bgood\s*evening\b/i.test(q)) {
+      return 'Good evening! 👋 Welcome. What would you like to know about Pawan?';
+    }
     if (history.some((m) => m.role === 'assistant')) {
       return 'Hey again! 👋 What else would you like to know about Pawan?';
     }
@@ -356,19 +428,26 @@ export function buildConversationalReply(
   }
 
   if (intent === 'SmallTalk') {
-    if (/how\s*(are|r)\s*(you|u)|how('s|\s+is)\s*it\s*going|how\s*(are|r)\s*things/.test(q)) {
-      return "I'm doing great! Thanks for asking. 😊 How can I help you today?";
+    if (
+      /how\s*(are|r)\s*(you|u|ya)|how\s*('s|s|\s+is)\s*(it\s+going|everything|life|your\s+day|ur\s+day)|how\s*(are|r)\s*things|how\s*(you|u)\s+(doing|doin)|how\s*have\s*(you|u)\s*been|hope\s+(you|u).*(well|good|great|fine|okay)/i.test(
+        q
+      )
+    ) {
+      return "I'm doing great, thanks for asking! 😊 How can I help you today?";
     }
-    if (/all\s*(well|good|ok|okay)|everything\s*(good|ok|well)/.test(q)) {
+    if (/all\s*(is\s*)?(well|good|ok|okay)|everything\s*(is\s*)?(good|ok|okay|well)/i.test(q)) {
       return 'All good here! 😊 What can I help you explore?';
     }
-    if (/what'?s\s*up|wassup|sup/.test(q)) {
+    if (/what\s*('s|s|\s+is)?\s*up|wassup|wasup|\bsup\b/i.test(q)) {
       return "Not much—just ready to help you explore Pawan's portfolio! What would you like to check?";
     }
-    if (/thanks|thank\s*you/.test(q)) {
+    if (/thanks|thank\s*(you|u)|thx|\bty\b/i.test(q)) {
       return "You're welcome! Happy to help.";
     }
-    if (/bye|goodbye|see\s*(you|ya)/.test(q)) {
+    if (/nice\s+(?:to\s+)?(?:meet|chat|talk)/i.test(q)) {
+      return 'Nice to meet you too! 😊 What would you like to explore about Pawan?';
+    }
+    if (/bye|good\s*bye|cya|see\s*(you|ya)|take\s+care/i.test(q)) {
       return 'Goodbye! Thanks for exploring Pawan’s portfolio.';
     }
     return 'Sounds good! Let me know anytime if you want to explore Pawan’s education, projects, skills, or contact details.';
