@@ -20,9 +20,9 @@ export function EducationSection() {
       <div className="editorial-container">
         <SectionHeading
           indexNumber="02"
-          eyebrow="Academic Record"
-          title="Education & Verified Performance"
-          subtitle="Undergraduate General Management studies at Manipal University Jaipur paired with JAC and CBSE schooling."
+          eyebrow="Academic Background"
+          title="Education"
+          subtitle="Academic progression from CBSE and JAC schooling through a completed BBA in General Management at Manipal University Jaipur."
         />
 
         <div ref={timelineRef} className="relative pl-6 sm:pl-10">

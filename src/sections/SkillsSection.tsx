@@ -17,8 +17,9 @@ export function SkillsSection() {
 
   const tabs: { id: SkillFilter; label: string }[] = [
     { id: 'all', label: 'All Capabilities' },
-    { id: 'computer-skills', label: 'MS Office & Practical' },
-    { id: 'business-knowledge', label: 'Business Domains' },
+    { id: 'business-management', label: 'Business & Management' },
+    { id: 'digital-productivity', label: 'Digital & Office Tools' },
+    { id: 'analytical-research', label: 'Analytical & Research' },
     { id: 'professional-competencies', label: 'Core Competencies' }
   ];
 
@@ -29,7 +30,7 @@ export function SkillsSection() {
           indexNumber="03"
           eyebrow="Capabilities"
           title="Skills & Core Competencies"
-          subtitle="Structured separation between practical software tools, academic management coursework, and workplace readiness."
+          subtitle="Focused combination of management education, office productivity proficiency, analytical research, and team coordination."
         />
 
         {/* Interactive Filter Tabs */}
@@ -66,7 +67,7 @@ export function SkillsSection() {
 
         <div
           className={`grid grid-cols-1 gap-10 ${
-            visibleCategories.length === 1 ? 'md:grid-cols-1 max-w-2xl' : 'md:grid-cols-3'
+            visibleCategories.length === 1 ? 'md:grid-cols-1 max-w-2xl' : 'md:grid-cols-2'
           }`}
         >
           {visibleCategories.map((category, index) => (

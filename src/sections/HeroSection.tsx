@@ -10,28 +10,28 @@ const HERO_STATS = [
     value: 8.32,
     decimals: 2,
     suffix: '/10',
-    sublabel: 'Six Semesters · MUJ'
+    sublabel: 'Cumulative · 6 Semesters'
   },
   {
     label: 'SEMESTERS',
     value: 6,
     decimals: 0,
     suffix: '/6',
-    sublabel: 'Online BBA Track'
+    sublabel: 'Completed Oct 2026'
   },
   {
     label: 'CLASS XII (JAC)',
     value: 68.4,
     decimals: 1,
     suffix: '%',
-    sublabel: 'First Division'
+    sublabel: 'First Division · 2023'
   },
   {
     label: 'CLASS X (CBSE)',
     value: 62.8,
     decimals: 1,
     suffix: '%',
-    sublabel: 'Secondary Record'
+    sublabel: 'Secondary · 2020'
   }
 ];
 
@@ -193,7 +193,7 @@ export function HeroSection() {
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#B85C38] whitespace-nowrap">
                 <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                BBA · Manipal University Jaipur
+                BBA (Completed Oct 2026) · Manipal University Jaipur
               </span>
             </motion.div>
           </motion.div>

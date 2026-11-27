@@ -11,9 +11,9 @@ export function LeadershipSection() {
       <div className="editorial-container">
         <SectionHeading
           indexNumber="05"
-          eyebrow="Co-Curricular Coordination"
+          eyebrow="University Activities"
           title="Leadership & Event Coordination"
-          subtitle="Academic and community coordination activities supporting online university event workflows."
+          subtitle="Organizational support across online university event scheduling, participant communication, and structured coordination."
         />
 
         {profileData.leadership.map((item) => (

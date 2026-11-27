@@ -13,9 +13,9 @@ export function AboutSection() {
       <div className="editorial-container">
         <SectionHeading
           indexNumber="01"
-          eyebrow="About Me"
+          eyebrow="About"
           title="Business fundamentals built on structured analysis and coordination."
-          subtitle="Clear distinction between academic knowledge, practical tools, and entry-level career readiness."
+          subtitle="Academic grounding in management, empirical research, and organizational support."
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
@@ -43,24 +43,24 @@ export function AboutSection() {
             >
               <span className="mt-2 h-2 w-2 rounded-full bg-[#B85C38] shrink-0" />
               <p className="text-sm text-[#252321]/72 leading-relaxed">
-                <strong className="font-semibold text-[#252321]">Career Stage Note:</strong>{' '}
+                <strong className="font-semibold text-[#252321]">Career Readiness:</strong>{' '}
                 {personal.workExperienceNote}
               </p>
             </motion.div>
           </motion.div>
 
-          {/* Clean Target Entry-Level Roles Column */}
+          {/* Career Interests Column */}
           <Reveal delay={0.1} className="lg:col-span-5">
             <div className="border-t-2 border-[#B85C38] bg-[#F4F0E8]/75 p-7 sm:p-8">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-[#B85C38]">
                   <Briefcase className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <h3 className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.16em]">
-                    Target Entry-Level Roles
+                    Career Interests
                   </h3>
                 </div>
                 <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#252321]/75 whitespace-nowrap">
-                  Entry-Level · BBA
+                  BBA · Oct 2026
                 </span>
               </div>
 

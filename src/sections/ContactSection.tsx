@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Download, FileText, Linkedin, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { Briefcase, CheckCircle2, Download, FileText, Github, Linkedin, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { profileData } from '../data/profile';
@@ -31,10 +31,10 @@ export function ContactSection() {
       <div className="editorial-container">
         <SectionHeading
           dark
-          indexNumber="10"
+          indexNumber="08"
           eyebrow="Get In Touch"
-          title="Open to Entry-Level Management & Operations Opportunities"
-          subtitle="Connect directly for Management Trainee, Business Operations, Marketing, HR, or Administration openings."
+          title="Open to Early-Career Management & Operations Opportunities"
+          subtitle="Connect directly for Business Operations, Management Trainee, Business Development, Marketing, HR, or Administration roles."
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
@@ -79,6 +79,38 @@ export function ContactSection() {
                 <span>{contact.linkedinHandle}</span>
               </motion.a>
 
+              {contact.portfolioUrl && (
+                <motion.a
+                  whileHover={{ x: 4 }}
+                  transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+                  href={contact.portfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3.5 text-sm sm:text-base text-[#F4F0E8] hover:text-[#D9A477] transition-colors group"
+                >
+                  <span className="h-10 w-10 rounded-full bg-white/8 group-hover:bg-[#B85C38]/25 flex items-center justify-center text-[#D9A477] shrink-0 transition-colors">
+                    <Briefcase className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>Live Portfolio</span>
+                </motion.a>
+              )}
+
+              {contact.githubUrl && (
+                <motion.a
+                  whileHover={{ x: 4 }}
+                  transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+                  href={contact.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3.5 text-sm sm:text-base text-[#F4F0E8] hover:text-[#D9A477] transition-colors group"
+                >
+                  <span className="h-10 w-10 rounded-full bg-white/8 group-hover:bg-[#B85C38]/25 flex items-center justify-center text-[#D9A477] shrink-0 transition-colors">
+                    <Github className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>github.com/jvjitendra/pawan-portfolio</span>
+                </motion.a>
+              )}
+
               <div className="flex items-center gap-3.5 text-sm sm:text-base text-[#F4F0E8]/78">
                 <span className="h-10 w-10 rounded-full bg-white/8 flex items-center justify-center text-[#D9A477] shrink-0">
                   <MapPin className="h-4 w-4" aria-hidden="true" />
@@ -92,7 +124,7 @@ export function ContactSection() {
                 Download Resume Documents
               </h3>
               <p className="mt-1.5 text-xs text-[#F4F0E8]/75 leading-relaxed">
-                ATS-compatible single-page resume synchronized directly from verified profile data.
+                ATS-compatible single-page resume available in PDF and editable Word formats.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <motion.a

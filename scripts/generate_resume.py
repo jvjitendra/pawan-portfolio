@@ -183,7 +183,7 @@ class HeaderContactBar(Flowable):
         sep_width = stringWidth(sep, "Helvetica", font_size)
 
         items = [
-            {"kind": "grad", "label": p["headline"], "url": None, "color": BLACK, "bold": True},
+            {"kind": "grad", "label": p.get("resumeHeadline") or p["headline"], "url": None, "color": BLACK, "bold": True},
             {"kind": "phone", "label": contact["phoneFormatted"], "url": f"tel:{contact['phoneUri']}", "color": NAVY, "bold": False},
             {"kind": "mail", "label": "E-mail", "url": f"mailto:{contact['email']}", "color": NAVY, "bold": True},
             {"kind": "linkedin", "label": "LinkedIn", "url": contact["linkedinUrl"], "color": NAVY, "bold": True},
@@ -407,12 +407,12 @@ def build_pdf(data: dict) -> None:
         for bullet in proj["resumeBullets"]:
             story.append(Paragraph(f"•  {split_label_colon(bullet)}", styles["bullet"]))
 
-    # 4. Leadership & Event Coordination
+    # 4. Leadership & Event Coordination (Co-Curricular Support Activity)
     add_section("Leadership & Event Coordination")
     for lead in data["leadership"]:
         story.append(
             Paragraph(
-                f"•  <b>{lead['title']} — {lead['organization']}:</b> Assisted with online university event organization, handling planning, scheduling, participant communication, peer collaboration, and structured virtual workflows.",
+                f"•  <b>{lead['title']} — {lead['organization']}:</b> {lead['summary']}",
                 styles["bullet"],
             )
         )
@@ -615,7 +615,7 @@ def build_docx(data: dict) -> None:
 
     grad_run = cp.add_run()
     grad_run.add_picture(_pil_icon_bytes("grad"), width=Cm(0.32), height=Cm(0.32))
-    hr = cp.add_run(f" {p['headline']}  |  ")
+    hr = cp.add_run(f" {p.get('resumeHeadline') or p['headline']}  |  ")
     hr.bold = True
     hr.font.size = Pt(8.2)
 
@@ -704,9 +704,7 @@ def build_docx(data: dict) -> None:
 
     add_section_heading("Leadership & Event Coordination")
     for lead in data["leadership"]:
-        add_bullet_with_colon(
-            f"{lead['title']} — {lead['organization']}: Assisted with online university event organization, handling planning, scheduling, participant communication, peer collaboration, and structured virtual workflows."
-        )
+        add_bullet_with_colon(f"{lead['title']} — {lead['organization']}: {lead['summary']}")
         add_bullet_with_colon(f"Core Competencies: {', '.join(lead['competencies'])}")
 
     add_section_heading("Education")

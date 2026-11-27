@@ -150,7 +150,7 @@ function ProjectCard({
                     }`}
                   >
                     <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Verified Charts
+                    Data Visualizations
                   </button>
                 )}
               </div>
@@ -374,8 +374,8 @@ export function ProjectsSection() {
         <SectionHeading
           indexNumber="04"
           eyebrow="Academic Research"
-          title="Academic Projects & Empirical Findings"
-          subtitle="Expandable research reports and marketing term papers featuring separated source tables and verified metrics."
+          title="Academic Projects"
+          subtitle="Research reports and strategic case studies analyzing public-sector banking performance and consumer technology positioning."
         />
 
         <motion.div

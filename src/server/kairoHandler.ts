@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai/web';
 import { buildKairoKnowledgeBase } from '../data/kairoContext';
 import { profileData } from '../data/profile';
+import { verifiedProfile } from '../data/verifiedProfile';
 
 export interface KairoHistoryItem {
   role: 'user' | 'assistant';
@@ -321,36 +322,46 @@ function classifyCasualIntent(q: string): 'Greeting' | 'SmallTalk' | null {
 }
 
 function classifyPortfolioTopic(q: string): KairoIntent | null {
-  if (/\b(certifications?|certificates?|certs?|badges?|licenses?|diplomas?)\b/.test(q)) {
+  if (
+    /\b(certifications?|certs?|badges?|licenses?|diplomas?)\b/.test(q) ||
+    (/\bcertificates?\b/.test(q) && !/\b(degree|convocation|award\w*|bba|manipal|class\s*x|school)\b/.test(q))
+  ) {
     return 'Certifications';
   }
 
-  if (/\b(projects?|npa\w*|banks?|oneplus|term papers?|dbb1206|research|4ps|swot|roa|roe|pcr|ibc|case stud\w*)\b/.test(q)) {
+  if (/\b(projects?|npa\w*|banks?|oneplus|term papers?|dbb1206|research|4ps|swot|roa|roe|pcr|ibc|case stud\w*|analy[sz]\w+)\b/.test(q)) {
     return 'Projects';
   }
 
-  if (/\b(events?|coordination|coordinating|leadership|organis\w*|organiz\w*|extracurricular\w*)\b/.test(q)) {
+  if (/\b(events?|coordination|coordinating|leadership|organis\w*|organiz\w*|extracurricular\w*|co[- ]?curricular)\b/.test(q)) {
     return 'Coordination';
   }
 
-  if (/\b(skills?|excel|ms\s*office|word|powerpoint|competenc\w*|strengths?|strongest|tools?|computer)\b/.test(q)) {
+  if (/\b(skills?|technical|excel|ms\s*office|word|powerpoint|competenc\w*|strengths?|strongest|tools?|computer|business\s+concepts?|management\s+concepts?)\b/.test(q)) {
     return 'Skills';
   }
 
-  if (/\b(education|manipal|bba|sgpa|cgpa|degree|college|school|12th?|10th?|jac|cbse|marks|percentage|semesters?|study|studied|studying|coursework|academic\s+record)\b/.test(q)) {
+  if (
+    /\b(education|manipal|bba|sgpa|cgpa|gpa|score|degree|college|school|xii|12(?:th)?|10(?:th)?|class\s*x|class\s*xii|jac|cbse|marks|percentage|semesters?|study|studied|studying|coursework|duration|transcript|convocation|academic\s+(background|record|timeline))\b/.test(
+      q
+    ) ||
+    /\b(when|join\w*|start\w*|complet\w*|pass\w*|finish\w*|award\w*)\b.*\b(course|bba|degree|manipal|college|class\s*x|class\s*xii|10(?:th)?|12(?:th)?|school)\b/.test(
+      q
+    )
+  ) {
     return 'Education';
   }
 
-  if (/\b(contact|email|mail|phone|mobile|call|reach|linkedin|location|ranchi|hire|resume|cv)\b/.test(q)) {
+  if (/\b(contact|email|mail|phone|mobile|call|reach|linkedin|github|portfolio|website|live\s*link|location|ranchi|hire|resume|cv|recruiter)\b/.test(q)) {
     return 'Contact';
   }
 
-  if (/\b(languages?|hindi|english|hobbies|hobby|interests?|achievements?|awards?|who\s*(built|made|created)\s*you|what\s*can\s*you\s*do|help)\b/.test(q)) {
+  if (/\b(languages?|hindi|english|hobbies|hobby|personal\s*interests?|free\s*time|achievements?|awards?|highlights?|who\s*(built|made|created)\s*you|what\s*can\s*you\s*do|help)\b/.test(q)) {
     return 'GeneralQuestions';
   }
 
   if (
-    /\b(about\s*(pawan|him)|tell\s*me\s*about\s*(pawan|him)|who\s*is\s*pawan|introduce|overview|summary|background|profile|fresher|work\s*experience|experience|internships?|jobs?|target\s*roles?|roles?)\b/.test(
+    /\b(about\s*(pawan|him)|tell\s*me\s*about\s*(pawan|him)|who\s*is\s*pawan|introduce|overview|summary|background|profile|fresher|work\s*experience|experience|internships?|jobs?|target\s*roles?|roles?|career\s*interests?|opportunities|seeking|interested\s+in|employment)\b/.test(
       q
     )
   ) {
@@ -406,9 +417,9 @@ export function buildConversationalReply(
   if (intent === 'PrivateIdGuard') {
     const alsoCerts = /\b(certif\w*)\b/.test(q);
     if (alsoCerts) {
-      return 'I cannot share private academic identifiers such as university roll numbers or registration numbers.\n\nRegarding certifications: no external certificates have been supplied in Pawan’s verified portfolio yet. His verified records center on his BBA (General Management) coursework at Manipal University Jaipur (8.32/10 SGPA), Class XII First Division (68.4%), and Class X (62.8%).';
+      return 'I cannot share private academic identifiers such as university roll numbers or registration numbers.\n\nRegarding certifications: no external certifications are listed in Pawan’s profile. His academic qualifications include his completed online BBA in General Management at Manipal University Jaipur (July 2023 – October 2026; 8.32 / 10 calculated cumulative SGPA), Class XII First Division (68.4%), and Class X (62.8%).';
     }
-    return 'I cannot share private academic identifiers such as university roll numbers or registration numbers. Feel free to ask about Pawan’s education, skills, academic projects, or coordination activities instead!';
+    return 'I cannot share private academic identifiers such as university roll numbers or registration numbers. Feel free to ask about Pawan’s education, skills, academic projects, or university coordination activities instead!';
   }
 
   if (intent === 'Greeting') {
@@ -454,7 +465,7 @@ export function buildConversationalReply(
   }
 
   if (intent === 'Certifications') {
-    return 'No external certifications have been uploaded or confirmed in Pawan’s verified portfolio yet, so I cannot list any. His verified academic credentials include his BBA General Management studies (8.32/10 SGPA across six semesters, subject to official verification), Class XII First Division (68.4%), and Class X (62.8%).';
+    return 'No external certifications are currently listed in Pawan’s profile. His documented academic qualifications include completing the online BBA (General Management) program at Manipal University Jaipur (July 2023 – October 2026; 8.32 / 10 calculated cumulative SGPA), Class XII Arts First Division (2023, 68.4%), and Class X (2020, 62.8%).';
   }
 
   if (intent === 'Projects') {
@@ -462,73 +473,110 @@ export function buildConversationalReply(
     const op = profileData.projects[1];
     const asksNpa = /\b(npa\w*|bank\w*|roa|roe|pcr|ibc|first\s*one)\b/.test(q);
     const asksOnePlus = /\b(oneplus|4ps|swot|marketing|dbb1206|second\s*one)\b/.test(q);
+    const asksAcademicVsProf = /\b(academic|professional|client|commercial|corporate|employment|were\s+these)\b/.test(q);
+    const asksBanks = /\b(which\s+banks?|banks?\s+included|banks?\s+studied)\b/.test(q);
+    const asksObjective = /\b(objective|purpose|aim|what\s+did\s+he\s+analy[sz]e)\b/.test(q);
+
     const isFollowUp =
       history.length > 0 &&
       /\b(more|details|elaborate|that|this|findings|implications)\b/.test(q) &&
       !asksNpa &&
-      !asksOnePlus;
+      !asksOnePlus &&
+      !asksAcademicVsProf;
 
     if (isFollowUp) {
       const lastAssistant = [...history]
         .reverse()
         .find((m) => m.role === 'assistant')?.content.toLowerCase() ?? '';
       if (lastAssistant.includes('non-performing assets') && !lastAssistant.includes('oneplus')) {
-        return `Here are additional verified details from the **${npa.shortTitle}** study:\n• **Bank-Level ROA Comparison:** PNB showed 11.5% GNPA (-0.8% ROA), whereas SBI (9.0% GNPA / 0.2% ROA), Bank of Baroda (7.1% / 0.4%), and Canara Bank (6.5% / 0.3%) stayed profitable.\n• **Methodology & Frameworks:** Mixed-methods ratio/trend analysis, regression modelling, t-test/chi-square testing, and policy evaluation of RBI 90-day norms, AQR, SARFAESI Act (2002), IBC (2016), and Basel III.\n• **Key Recommendations:** Adopt risk-based credit appraisal, accelerate NCLT/IBC resolution timelines, and link capital support with stronger governance.`;
+        return `Here are additional details from Pawan’s **${npa.shortTitle}** academic research:\n• **Bank-Level ROA Comparison:** PNB showed 11.5% GNPA (-0.8% ROA), whereas SBI (9.0% GNPA / 0.2% ROA), Bank of Baroda (7.1% / 0.4%), and Canara Bank (6.5% / 0.3%) maintained positive returns.\n• **Methodology & Frameworks:** Longitudinal ratio and trend analysis, regression modelling, t-test/chi-square testing, and regulatory review of RBI 90-day norms, AQR, SARFAESI Act (2002), IBC (2016), and Basel III.\n• **Key Recommendations:** Adopt risk-based credit appraisal, accelerate NCLT/IBC resolution timelines, and reinforce bank governance.`;
       }
       if (lastAssistant.includes('oneplus') && !lastAssistant.includes('non-performing assets')) {
-        return `Here are further findings from the **${op.shortTitle}** term paper:\n• **Launch & Community Strategy:** Leveraged an early invite-only scarcity model, community forums, global product livestreams, and tech influencer partnerships.\n• **Strategic Challenges & Implications:** Highlighted external semiconductor/component reliance and competition from Samsung, Apple, Xiaomi, Oppo, and Vivo—recommending customer analytics and stronger after-sales consistency.`;
+        return `Here are further findings from Pawan’s **${op.shortTitle}** term paper:\n• **Community & Promotion:** Leveraged early invite-only scarcity launches, community forums, global product livestreams, and tech creator partnerships.\n• **Strategic Challenges:** Highlighted reliance on external semiconductor suppliers and intense competition from Samsung, Apple, Xiaomi, Oppo, and Vivo, recommending stronger after-sales consistency.`;
       }
     }
 
-    if (asksNpa && !asksOnePlus) {
-      return `**${npa.shortTitle}** (Guide: ${npa.guide}, Manipal University Jaipur):\n• **Scope:** Evaluated Top 10 Indian PSBs (including SBI, PNB, Bank of Baroda, and Canara Bank) using 10 years of annual reports and RBI publications.\n• **Asset Quality & Buffers:** Gross NPAs rose from 5.4% (2015) to an 11.2% peak (2018) before easing to 6.8% (2023); Net NPAs moved from 6.0% (2018) to 2.2% (2023), while PCR rose from 50% to 72%.\n• **Profitability & Recovery:** ROE fell from 14% (2011) to -2% (2018) and recovered to 8% (2023). Sectoral stress concentrated in Infrastructure/Power (35%) and Corporate Loans (22%), with IBC leading recovery at 32%.`;
+    if (asksAcademicVsProf && !asksNpa && !asksOnePlus) {
+      return `Both projects were **academic BBA coursework projects** completed at Manipal University Jaipur—not corporate or paid professional client work:\n\n1. **${npa.title}** (Academic capstone research guided by ${npa.guide})\n2. **${op.title}** (Academic Marketing Management term paper, DBB1206)`;
+    }
+
+    if (asksBanks && !asksOnePlus) {
+      return `In his **${npa.shortTitle}** academic study, Pawan evaluated **Top 10 Indian Public Sector Banks** using 10 years of annual reports and RBI data, with specific bank-level ROA vs. GNPA comparison reported for **Punjab National Bank (PNB — 11.5% GNPA / -0.8% ROA)**, **State Bank of India (SBI — 9.0% / 0.2%)**, **Bank of Baroda (BoB — 7.1% / 0.4%)**, and **Canara Bank (6.5% / 0.3%)**.`;
+    }
+
+    if ((asksNpa || asksObjective) && !asksOnePlus) {
+      return `**${npa.title}** (${npa.courseOrContext}, Manipal University Jaipur; Guide: ${npa.guide}):\n• **Objective:** Evaluated how Non-Performing Assets impact bank profitability (ROA, ROE, NIM), traced sectoral stress, and compared loan recovery channels across Top 10 Indian PSBs (including SBI, PNB, Bank of Baroda, and Canara Bank) over 10 years.\n• **Asset Quality & Buffers (2015–2023):** Gross NPAs rose from 5.4% (2015) to an 11.2% peak (2018) before declining to 6.8% (2023); Net NPAs eased from 6.0% (2018) to 2.2% (2023), while PCR strengthened from 50% to 72%.\n• **Profitability & Recovery:** ROE dropped from 14% (2011) to -2% (2018) and recovered to 8% (2023). Infrastructure/Power accounted for 35% of NPAs and Corporate Loans 22%, with IBC leading average recovery at 32%.`;
     }
 
     if (asksOnePlus && !asksNpa) {
-      return `**${op.shortTitle}** (${op.courseOrContext}, Manipal University Jaipur):\n• **4Ps & Positioning:** Analyzed OnePlus’s value-flagship pricing across Flagships ($600–$800, e.g., OnePlus 11), Nord mid-range launched in 2020 ($300–$500), and ecosystem audio accessories (~$150 Buds Pro).\n• **Omnichannel Footprint:** Examined D2C online and Amazon partnerships backed by ~2,000 global retail stores, ~1,000 service centers, and "Make in India" manufacturing.`;
+      return `**${op.title}** (${op.courseOrContext}, Manipal University Jaipur):\n• **4Ps & Positioning:** Examined OnePlus’s value-flagship pricing across Flagships ($600–$800, e.g., OnePlus 9 and OnePlus 11 with OxygenOS), the 2020 Nord mid-range line ($300–$500), and ecosystem audio (~$150 Buds Pro).\n• **Omnichannel Strategy & SWOT:** Analyzed online D2C and Amazon partnerships alongside ~2,000 global retail stores, ~1,000 service centers, "Make in India" manufacturing, community-driven launches, and rivalry from Samsung, Apple, Xiaomi, Oppo, and Vivo.`;
     }
 
-    return `Pawan completed two academic research projects at Manipal University Jaipur:\n\n1. **${npa.shortTitle}** (Guide: ${npa.guide}): Studied Top 10 Indian PSBs—tracking Gross NPAs peaking at 11.2% (2018) and declining to 6.8% (2023), PCR rising from 50% to 72%, ROE recovering from -2% to 8%, Infrastructure/Power representing 35% of NPAs, and IBC leading recovery at 32%.\n\n2. **${op.shortTitle}** (${op.courseOrContext}): Analyzed OnePlus’s 4Ps Marketing Mix, SWOT profile, pricing tiers ($600–$800 Flagship, $300–$500 Nord, ~$150 Buds Pro), ~2,000 retail stores, and ~1,000 service centers.`;
+    return `Pawan completed two **academic research projects** during his BBA at Manipal University Jaipur (academic coursework, not commercial employment):\n\n1. **${npa.title}** (Guide: ${npa.guide}): Evaluated Top 10 Indian PSBs—tracking Gross NPAs peaking at 11.2% (2018) and declining to 6.8% (2023), PCR rising from 50% to 72%, ROE recovering from -2% to 8%, Infrastructure/Power representing 35% of NPAs, and IBC leading recovery at 32%.\n\n2. **${op.title}** (${op.courseOrContext}): Analyzed OnePlus’s 4Ps Marketing Mix, SWOT profile, pricing tiers ($600–$800 Flagship, $300–$500 Nord, ~$150 Buds Pro), ~2,000 retail stores, and ~1,000 service centers.`;
   }
 
   if (intent === 'Coordination') {
-    return 'At Manipal University Jaipur, Pawan assisted with online university event coordination—supporting planning & scheduling, participant communication, collaboration with peers and organizers, and structured virtual workflows. Specific event names or participant counts are not disclosed.';
+    return 'At Manipal University Jaipur, Pawan supported online university event organization—assisting with session planning, scheduling, participant communication, peer collaboration, and structured virtual coordination workflows. This was a co-curricular university support activity rather than a formal corporate employment role.';
   }
 
   if (intent === 'Skills') {
-    return 'Pawan’s capabilities span three clear categories:\n• **Computer & Office Tools (Practical):** MS Excel (Intermediate), MS Word, MS PowerPoint, General Computer Operations, and Digital Documentation.\n• **Business & Management (Academic):** Business Administration, Business Operations, Financial Management, Marketing Management, HR Management, Organizational Behaviour, and Business Analytics & MIS.\n• **Professional Competencies:** Event Coordination, Planning & Organization, Team Coordination, Communication, Time Management, and Task Management.';
+    if (/\bexcel\b/.test(q) && !/\b(all|office|tools|business|skills|competencies)\b/.test(q)) {
+      return 'Pawan has **Intermediate** practical proficiency in **Microsoft Excel**, complemented by MS Word, MS PowerPoint, and digital documentation.';
+    }
+    if (/\b(business\s+concepts?|management\s+concepts?|studied)\b/.test(q)) {
+      return 'Across his BBA in General Management, Pawan studied Business Administration & Operations, Marketing Management & Consumer Behaviour, Financial Management & Accounting, Human Resource Management, Organizational Behaviour, Business Analytics & MIS, E-Commerce & CRM, and Entrepreneurship.';
+    }
+    if (/\b(office\s*tools?|digital|computer)\b/.test(q) && !/\bbusiness\b/.test(q)) {
+      return 'Pawan works with **MS Excel (Intermediate)**, **MS Word**, **MS PowerPoint**, Digital Documentation, and General Computer Operations.';
+    }
+    return 'Pawan’s capabilities span four clear categories:\n• **Business & Management:** Business Administration & Operations, Marketing Management, Financial Management & Accounting, HR Management, Organizational Behaviour, and E-Commerce & CRM.\n• **Digital & Office Productivity:** MS Excel (Intermediate), MS Word, MS PowerPoint, Digital Documentation, and General Computer Operations.\n• **Analytical & Research Skills:** Financial Ratio Analysis (ROA, ROE, PCR), Business Analytics & MIS, Secondary Banking & Market Research, and 4Ps / SWOT Analysis.\n• **Professional Competencies:** Event Coordination, Planning & Scheduling, Stakeholder Communication, Team Collaboration, and Time & Task Management.';
   }
 
   if (intent === 'Education') {
-    if (/\b(12th?|10th?|school|inter|jac|cbse)\b/.test(q) && !/\b(bba|manipal|college|all)\b/.test(q)) {
-      return 'Pawan completed Class XII (Arts / Humanities) under JAC Ranchi at B.D.A. Inter College, Pichhri, Bermo (May 2023) with **342/500 (68.4%, First Division)**, and Class X under CBSE at Bharat Singh Public School, Bokaro (Apr 2020) with **62.8%**.';
+    const bba = verifiedProfile.educationAndTimeline.higherEducation;
+    const [xii, x] = verifiedProfile.educationAndTimeline.schoolRecords;
+
+    if (/\b(sgpa|cgpa|terminology|official\s*transcript)\b/.test(q) && !/\b(12(?:th)?|10(?:th)?|class\s*x|class\s*xii|school)\b/.test(q)) {
+      return `Across all six completed BBA semesters at Manipal University Jaipur (July 2023 – October 2026), Pawan’s recorded score is a **calculated cumulative SGPA of ${bba.scoreValue}**—preserving SGPA terminology rather than CGPA, as an official consolidated CGPA transcript is not included in the portfolio records.`;
     }
-    return 'Pawan is pursuing his **BBA in General Management (Online Mode)** at Manipal University Jaipur (July 2023 – October 2026) with a calculated cumulative **SGPA of 8.32 / 10** across six semesters (subject to official record verification). Earlier, he earned **First Division (342/500 · 68.4%)** in Class XII Arts under JAC and **62.8%** in Class X under CBSE.';
+    if (/\b(convocation|award|awarded|certificate\s*date|degree\s*certificate)\b/.test(q)) {
+      return `Pawan completed all six semesters of his **BBA in General Management (Online Mode)** coursework at Manipal University Jaipur in **October 2026** (July 2023 – October 2026). Formal degree convocation or certificate-award dates are not separately documented in his current portfolio.`;
+    }
+    if (/\b(join|start|started|duration|how\s*long|period)\b/.test(q) && !/\b(12(?:th)?|10(?:th)?|class\s*x|class\s*xii|school)\b/.test(q)) {
+      return `Pawan joined Manipal University Jaipur’s Online **BBA in General Management** program in **July 2023** and completed all six semesters in **October 2026** (July 2023 – October 2026).`;
+    }
+    if (/\b(12(?:th)?|10(?:th)?|class\s*x|class\s*xii|school|inter|jac|cbse|stream)\b/.test(q) && !/\b(bba|manipal|college\s*degree|all)\b/.test(q)) {
+      return `Pawan completed **Class XII (Arts / Humanities)** at ${xii.institution} under JAC Ranchi in **May 2023** (**342/500 · 68.4%, First Division**; subjects: Economics, Geography, History, Sociology, Hindi, English), and passed **Class X** at ${x.institution} under CBSE in **April 2020** with **62.8%**.`;
+    }
+    return `Pawan completed his **Bachelor of Business Administration (BBA) in General Management (Online Mode)** at **Manipal University Jaipur** (**July 2023 – October 2026**), finishing six semesters with a calculated cumulative **SGPA of 8.32 / 10**. Prior to that, he passed **Class XII Arts / Humanities** under JAC Ranchi in 2023 (**342/500 · 68.4%, First Division**) and **Class X** under CBSE in 2020 (**62.8%**).`;
   }
 
   if (intent === 'Contact') {
-    const c = profileData.contact;
-    return `You can reach Pawan at **${c.email}**, **${c.phoneFormatted}**, or on LinkedIn (**${c.linkedinHandle}**). He is based in ${c.location}.`;
+    const c = verifiedProfile.contactAndPortfolio;
+    return `You can view Pawan’s live portfolio at **${c.portfolioUrl}** (source code on GitHub: **${c.githubUrl}**), or reach him directly via Email (**${c.email}**), Phone (**${c.phoneFormatted}**), and LinkedIn (**${c.linkedinHandle}**). He is based in ${c.location}.`;
   }
 
   if (intent === 'GeneralQuestions') {
     if (/\b(languages?|hindi|english)\b/.test(q)) {
-      return 'Pawan’s verified language proficiencies are **Hindi (Native Proficiency)** and **English (Fluent Proficiency)**.';
+      return 'Pawan speaks **Hindi (Native Proficiency)** and **English (Fluent Proficiency)**.';
     }
-    if (/\b(hobbies|hobby|interests?)\b/.test(q)) {
-      return 'Pawan’s hobbies and personal interests have not yet been confirmed for publication in his verified portfolio.';
+    if (/\b(hobbies|hobby|personal\s*interests?|free\s*time)\b/.test(q)) {
+      return 'Pawan’s personal hobbies are not listed in his current portfolio.';
     }
-    if (/\b(achievements?|awards?)\b/.test(q)) {
-      return 'Pawan’s verified academic milestones include an **8.32 / 10 cumulative SGPA** across six BBA semesters (subject to official verification), **First Division (68.4% · 342/500)** in Class XII Arts, and empirical banking asset-quality research across Top 10 Indian PSBs.';
+    if (/\b(achievements?|awards?|highlights?)\b/.test(q)) {
+      return 'Key highlights include completing six online BBA semesters at Manipal University Jaipur (July 2023 – October 2026) with an **8.32 / 10 calculated cumulative SGPA**, securing **First Division (68.4% · 342/500)** in Class XII Arts (2023), conducting a 10-year empirical banking NPA study across Top 10 Indian PSBs, and supporting online university event coordination.';
     }
-    return "I'm **KAIRO**, Pawan's portfolio assistant! You can ask me about his BBA education, skills (like MS Excel & management subjects), NPA & OnePlus academic projects, university event coordination, languages, or contact details.";
+    return "I'm **KAIRO**, Pawan's portfolio assistant! You can ask me about his completed BBA at Manipal University Jaipur, skills (such as Intermediate MS Excel and management subjects), his NPA and OnePlus academic projects, university event coordination, or contact details.";
   }
 
   if (intent === 'Profile') {
-    if (/\b(experience|work\s*experience|internships?|jobs?)\b/.test(q)) {
-      return 'Pawan is an entry-level candidate with no prior corporate employment history. His practical exposure comes from empirical BBA research (banking NPAs and OnePlus marketing), Intermediate MS Excel & Office tools, and online university event coordination at Manipal University Jaipur.';
+    if (/\b(experience|work\s*experience|internships?|jobs?|employment)\b/.test(q)) {
+      return 'Pawan is an early-career candidate with **no prior corporate employment or formal internships**. His practical preparation comes from completing his BBA in General Management (July 2023 – October 2026), empirical banking and marketing research projects, Intermediate MS Excel & Office tools, and co-curricular online university event coordination at Manipal University Jaipur.';
     }
-    return '**Pawan Kumar Verma** is an entry-level **BBA – General Management** candidate at Manipal University Jaipur (8.32/10 cumulative SGPA across six semesters, subject to official record verification), based in Ranchi, Jharkhand. He is targeting Management Trainee, Business Operations, Business Development, Marketing, HR, and Administration roles, bringing banking & marketing research, Intermediate MS Excel, and online event coordination experience.';
+    if (/\b(career\s*interests?|target\s*roles?|roles?|opportunities|seeking|interested\s+in)\b/.test(q)) {
+      return `Following completion of his BBA in October 2026, Pawan is seeking early-career roles in **${verifiedProfile.experienceAndEmployment.targetRoles.join(', ')}**.`;
+    }
+    return '**Pawan Kumar Verma** completed his **BBA in General Management (Online Mode)** at Manipal University Jaipur (**July 2023 – October 2026**) with an **8.32 / 10 calculated cumulative SGPA** across six semesters, and is based in Ranchi, Jharkhand. An early-career candidate with no prior corporate employment, he brings academic banking and marketing research, Intermediate MS Excel & MS Office proficiency, and online university event coordination—targeting Management Trainee, Business Operations, Business Development, Marketing, HR, and Administration roles.';
   }
 
   // Unknown / Ambiguous -> concise clarification instead of bio dump
@@ -536,19 +584,16 @@ export function buildConversationalReply(
 }
 
 function buildSystemInstruction(): string {
-  return `You are KAIRO (Portfolio Intelligence), a warm, natural, conversational AI assistant embedded in Pawan Kumar Verma's portfolio.
+  return `You are KAIRO, a warm, natural, knowledgeable portfolio assistant for Pawan Kumar Verma.
 
-CONVERSATION & INTENT RULES:
-1. GREETINGS & SMALL TALK: If the user sends a casual greeting ("Hi", "Hello", "Hey") or small talk ("How are you?", "All well?", "What's up?", "Thanks", "Okay", "Alright"), reply briefly and naturally like a helpful human assistant. DO NOT dump Pawan's biography or resume unprompted!
-   - Example: "Hi" -> "Hey! 👋 Welcome. What would you like to know about Pawan?"
-   - Example: "How are you?" -> "I'm doing great! Thanks for asking. 😊 How can I help you today?"
-   - Example: "All well?" -> "All good here! 😊 What can I help you explore?"
-   - Example: "Thanks" -> "You're welcome! Happy to help."
-2. PROFILE QUERIES: Only share portfolio facts relevant to the user's specific question (Profile, Education, Skills, Projects, Coordination, Certifications, Contact, Languages).
-3. CONTEXT & BREVITY: Remember the ongoing conversation; do not repeat Pawan's bio after every turn. Keep replies concise and scannable.
-4. AMBIGUOUS INPUT: If the user's message is unclear or unrelated, ask a short clarifying question instead of outputting Pawan's summary.
-5. TYPOS & INFORMAL LANGUAGE: Understand misspellings and casual phrasing naturally.
-6. STRICT FACTUAL GROUNDING: Answer ONLY using the verified data below. Never invent corporate work experience, certifications, hobbies, event names, participant counts, or overstate degree completion beyond six semesters subject to official verification. NEVER reveal private academic identifiers (roll numbers / registration numbers).
+TIMELINE & FACTUAL GROUNDING RULES:
+1. AUTHORITATIVE PROFILE ONLY: Treat the portfolio knowledge base below as your single source of truth. Today's reference date is November 2026.
+2. COMPLETED TIMELINE & TENSE: Pawan COMPLETED his six-semester online BBA in General Management at Manipal University Jaipur between July 2023 and October 2026. Always refer to his BBA program, coursework, and school years (Class XII in May 2023, Class X in April 2020) in completed past tense—NEVER describe him as "currently pursuing" or "presently studying" the BBA. Use present tense only for current skills, languages spoken, location, and early-career job search.
+3. COURSE COMPLETION vs. DEGREE AWARD: Confirm October 2026 completion of his six-semester BBA program; if asked specifically for a formal convocation date or physical degree certificate issuance date, say honestly that those separate award dates are not listed in the current portfolio.
+4. SCORE TERMINOLOGY: Report 8.32 / 10 strictly as his **calculated cumulative SGPA** across six semesters—never silently rename it to CGPA.
+5. ACADEMIC WORK vs. EMPLOYMENT: Pawan is an early-career candidate with NO prior corporate jobs or internships. Clearly distinguish his BBA projects (NPA banking study and OnePlus DBB1206 paper) and university online event coordination support as academic/co-curricular work rather than formal corporate employment.
+6. HONEST LIMITATIONS & CLEAN LANGUAGE: Never invent certifications, hobbies, event titles, salaries, or experience. Never leak private academic identifiers (roll or registration numbers). Avoid administrative disclaimer words such as "Verified Performance", "Subject to Official Verification", "Pending Verification", or "AI Verified" in your replies.
+7. CONVERSATION & SMALL TALK: Reply naturally and briefly to casual greetings ("Hi", "hy how are you", "thanks", "good morning", etc.) without dumping Pawan's biography. Use conversation history for follow-ups and avoid contradicting previously shared facts.
 
 ${buildKairoKnowledgeBase()}`;
 }
@@ -823,18 +868,18 @@ export function classifyGeminiError(err: unknown): ClassifiedGeminiError {
 function buildFallbackNotice(reason: GeminiErrorCategory | 'missing_key' | 'empty_output'): string {
   switch (reason) {
     case 'missing_key':
-      return 'Live Gemini AI is not configured; answering from Pawan’s verified local knowledge base.';
+      return 'Live AI is unconfigured; answering directly from Pawan’s local portfolio profile.';
     case 'auth':
-      return 'Live Gemini AI authentication failed; answering from Pawan’s verified local knowledge base.';
+      return 'Live AI authentication is unavailable; answering directly from Pawan’s portfolio profile.';
     case 'rate_limit':
-      return 'Live Gemini AI is temporarily rate-limited; answering from Pawan’s verified local knowledge base.';
+      return 'Live AI is temporarily busy; answering directly from Pawan’s portfolio profile.';
     case 'timeout':
     case 'network':
     case 'overload':
     case 'invalid_model':
     case 'empty_output':
     case 'unknown':
-      return 'Live Gemini AI is temporarily unavailable; answering from Pawan’s verified local knowledge base.';
+      return 'Live AI is temporarily unavailable; answering directly from Pawan’s portfolio profile.';
   }
 }
 

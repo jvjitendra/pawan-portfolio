@@ -1,4 +1,4 @@
-import { Linkedin, Mail, MapPin, Phone } from 'lucide-react';
+import { Briefcase, Github, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
 import { profileData } from '../data/profile';
 
 export function Footer() {
@@ -40,6 +40,28 @@ export function Footer() {
             <Linkedin className="h-3.5 w-3.5 text-[#D9A477]" aria-hidden="true" />
             LinkedIn
           </a>
+          {profileData.contact.githubUrl && (
+            <a
+              href={profileData.contact.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-[#D9A477] transition-colors"
+            >
+              <Github className="h-3.5 w-3.5 text-[#D9A477]" aria-hidden="true" />
+              GitHub
+            </a>
+          )}
+          {profileData.contact.portfolioUrl && (
+            <a
+              href={profileData.contact.portfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-[#D9A477] transition-colors"
+            >
+              <Briefcase className="h-3.5 w-3.5 text-[#D9A477]" aria-hidden="true" />
+              Portfolio
+            </a>
+          )}
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-[#D9A477]" aria-hidden="true" />
             Ranchi, Jharkhand
@@ -48,8 +70,8 @@ export function Footer() {
       </div>
 
       <div className="editorial-container mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-[#F4F0E8]/55">
-        <p>© {year} {profileData.personal.fullName}. Verified Academic Portfolio.</p>
-        <p>KAIRO Portfolio Intelligence · Single-Source Architecture</p>
+        <p>© {year} {profileData.personal.fullName}. Business Administration Portfolio.</p>
+        <p>KAIRO Portfolio Assistant · Manipal University Jaipur BBA (2023–2026)</p>
       </div>
     </footer>
   );

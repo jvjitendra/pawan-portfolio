@@ -1,83 +1,107 @@
-import { profileData } from './profile';
+import { verifiedProfile } from './verifiedProfile';
 
 /**
- * Generates a single-source-of-truth plain-text knowledge context for KAIRO
- * directly from profileData, strictly omitting any private academic identifiers.
+ * Generates an authoritative plain-text knowledge context for KAIRO directly from
+ * verifiedProfile, avoiding administrative audit disclaimers in public language while
+ * strictly enforcing timeline accuracy, SGPA/CGPA distinction, and confidentiality rules.
  */
 export function buildKairoKnowledgeBase(): string {
-  const { personal, contact, education, skills, projects, leadership, achievements, languages } =
-    profileData;
+  const {
+    _auditDate,
+    identity,
+    educationAndTimeline,
+    skills,
+    academicProjects,
+    coordinationActivities,
+    certifications,
+    experienceAndEmployment,
+    achievements,
+    languages,
+    contactAndPortfolio
+  } = verifiedProfile;
 
-  const eduLines = education
-    .map(
-      (e) =>
-        `- ${e.degree}${e.specialization ? ` (${e.specialization})` : ''} at ${e.institution} (${e.boardOrUniversity}), ${e.period} [${e.status}] — ${e.scoreLabel}: ${e.scoreValue} (${e.divisionOrResult})${e.coursework ? `. Coursework: ${e.coursework.join(', ')}` : ''}`
+  const bba = educationAndTimeline.higherEducation;
+  const schools = educationAndTimeline.schoolRecords;
+
+  const eduLines = [
+    `- ${bba.degree} — ${bba.specialization} (${bba.mode}) at ${bba.institution} (${bba.boardOrUniversity}), Period: ${bba.period} [Coursework completed ${bba.programCompletionDate}; six semesters]. Score: ${bba.scoreLabel} ${bba.scoreValue}. Note: ${bba.internalScoreNote} Coursework covered: ${bba.coursework.join(', ')}.`,
+    ...schools.map(
+      (s) =>
+        `- ${s.degree} (${s.specialization}) at ${s.institution}, ${s.boardOrUniversity}, Period: ${s.period} (Passed ${s.passingYear}) — ${s.scoreLabel}: ${s.scoreValue} (${s.divisionOrResult}). ${s.highlights.join(' ')}`
     )
-    .join('\n');
+  ].join('\n');
 
   const skillLines = skills
     .map(
       (s) =>
         `- ${s.title} [${s.nature}]: ${s.items
-          .map((i) => (i.level ? `${i.name} (${i.level})` : i.name))
+          .map((i) => ('level' in i && i.level ? `${i.name} (${i.level})` : i.name))
           .join(', ')}`
     )
     .join('\n');
 
-  const projectLines = projects
+  const projectLines = academicProjects
     .map(
       (p) =>
-        `- ${p.title} (${p.courseOrContext}, ${p.institution}${p.guide ? `, Guide: ${p.guide}` : ''}): ${p.summary}\n  Key findings: ${p.resumeBullets.join(' | ')}`
+        `- ${p.title} (${p.nature}, ${p.courseOrContext}, ${p.institution}${'guide' in p && p.guide ? `, Faculty Guide: ${p.guide}` : ''}): ${p.summary}\n  Key findings: ${p.resumeBullets.join(' | ')}`
     )
     .join('\n');
 
-  const leadershipLines = leadership
+  const coordLines = coordinationActivities
     .map(
       (l) =>
-        `- ${l.title} at ${l.organization}: ${l.summary} Competencies: ${l.competencies.join(', ')}`
+        `- ${l.title} at ${l.organization} (${l.mode}, NOT formal employment): ${l.summary} Competencies: ${l.competencies.join(', ')}`
     )
     .join('\n');
 
-  const achievementLines = achievements
-    .filter((a) => a.verified)
+  const highlightLines = achievements
     .map((a) => `- ${a.title} (${a.metric}): ${a.description}`)
     .join('\n');
 
-  const languageLines = languages
-    .filter((l) => l.verified)
-    .map((l) => `- ${l.language}: ${l.proficiency}`)
-    .join('\n');
+  const languageLines = languages.map((l) => `- ${l.language}: ${l.proficiency}`).join('\n');
 
-  return `VERIFIED PORTFOLIO KNOWLEDGE BASE FOR ${personal.fullName.toUpperCase()}:
-- Headline: ${personal.headline} | ${personal.subHeadline}
-- Location: ${personal.location}
-- Career Status: ${personal.careerStage}. ${personal.workExperienceNote}
-- Target Entry-Level Roles: ${personal.targetRoles.join(', ')}
-- Contact: Email ${contact.email}, Phone ${contact.phoneFormatted}, LinkedIn ${contact.linkedinUrl}
+  const certLines =
+    certifications.length > 0
+      ? certifications.map((c) => `- ${c.name} (${c.issuer})`).join('\n')
+      : '- No external professional certifications are currently listed in his portfolio.';
 
-EDUCATION:
+  return `CURRENT REFERENCE DATE: ${_auditDate} (November 2026)
+
+AUTHORITATIVE PORTFOLIO KNOWLEDGE FOR ${identity.fullName.toUpperCase()}:
+- Role Summary: ${identity.headline} | ${identity.subHeadline}
+- Career Status: ${identity.careerStage}
+- Location: ${identity.location}
+- Employment & Work Experience: ${experienceAndEmployment.workExperienceNote} Has corporate jobs: NO. Has internships: NO.
+- Career Interests & Target Roles: ${experienceAndEmployment.targetRoles.join(', ')}
+- Contact & Links: Email ${contactAndPortfolio.email}, Phone ${contactAndPortfolio.phoneFormatted}, LinkedIn ${contactAndPortfolio.linkedinUrl}, GitHub ${contactAndPortfolio.githubUrl}, Live Portfolio ${contactAndPortfolio.portfolioUrl}
+
+EDUCATION & ACADEMIC TIMELINE:
 ${eduLines}
 
 SKILLS & COMPETENCIES:
 ${skillLines}
 
-ACADEMIC PROJECTS:
+ACADEMIC PROJECTS (Coursework — NOT Corporate Employment):
 ${projectLines}
 
-LEADERSHIP & EVENT COORDINATION:
-${leadershipLines}
+UNIVERSITY EVENT COORDINATION & ACTIVITIES (Co-Curricular — NOT Formal Employment):
+${coordLines}
 
-VERIFIED ACHIEVEMENTS:
-${achievementLines}
+ACADEMIC & RESEARCH HIGHLIGHTS:
+${highlightLines}
 
-VERIFIED LANGUAGES:
+CERTIFICATIONS:
+${certLines}
+
+LANGUAGES:
 ${languageLines}
 
-UNAVAILABLE / NOT YET PROVIDED INFORMATION (Acknowledge honestly if asked; NEVER invent):
-- Corporate work experience: None (Pawan is an entry-level candidate).
-- Certifications: None have been provided or published yet.
-- Hobbies & interests: Not yet confirmed or published.
-- Event names, participant counts, or unverified survey sample counts: Not disclosed.
-- Degree completion status: Six semesters completed (Jul 2023 – Oct 2026) with 8.32/10 cumulative SGPA, subject to official record verification — do not overstate beyond verified records.
-- Private academic identifiers (roll numbers / registration numbers): Strictly confidential — NEVER disclose any roll or registration number.`;
+BOUNDARIES & HONESTY RULES (Do NOT invent missing data):
+- Tense rule: Pawan COMPLETED his six-semester BBA coursework between July 2023 and October 2026. NEVER say he is "currently pursuing", "presently studying", or "awaiting October 2026 graduation" as if it were still future.
+- Degree award vs course completion: Coursework completion in October 2026 is established; if asked specifically for formal convocation date or official university degree certificate issuance date, state honestly that those official award dates are not listed in the portfolio records.
+- Score terminology: Always state 8.32 / 10 as his calculated cumulative SGPA across six semesters; do NOT call it CGPA.
+- Projects & coordination: Always clarify they were university academic work and co-curricular support—never corporate jobs or paid client consulting.
+- Missing facts: He has no prior corporate jobs or internships, no listed external certifications, and no listed personal hobbies. If asked for something absent from this profile, state that clearly without guessing.
+- Never use internal phrases like "Verified Performance", "Subject to Official Verification", "Pending Verification", or "AI Verified" in replies.
+- Never reveal private academic identifiers (university roll or registration numbers).`;
 }
