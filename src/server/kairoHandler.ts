@@ -900,10 +900,9 @@ export async function* streamKairoResponse(
         iterator = streamIterable[Symbol.asyncIterator]();
 
         while (true) {
-          const remainingMs = Math.min(
-            attemptTimeoutMs - (Date.now() - startedAt),
-            deadlineAt - Date.now() + 5_000
-          );
+          const remainingMs = emittedAny
+            ? Math.min(perAttemptTimeoutMs, Math.max(500, deadlineAt + 6_500 - Date.now()))
+            : Math.min(attemptTimeoutMs - (Date.now() - startedAt), deadlineAt - Date.now());
           if (remainingMs <= 0) {
             attemptAbort.abort();
             const timeoutErr = new Error(`Gemini stream timed out after ${attemptTimeoutMs}ms`);

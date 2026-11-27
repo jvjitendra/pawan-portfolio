@@ -24,7 +24,8 @@ const SUGGESTED_QUESTIONS = [
 function renderFormattedText(text: string) {
   const lines = text.split('\n');
   return lines.map((line, lineIdx) => {
-    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+    const cleanLine = /^\*\s+/.test(line) ? `• ${line.replace(/^\*\s+/, '')}` : line;
+    const parts = cleanLine.split(/(\*\*[^*]+\*\*)/g);
     return (
       <span key={lineIdx} className="block min-h-[1em]">
         {parts.map((part, idx) =>
