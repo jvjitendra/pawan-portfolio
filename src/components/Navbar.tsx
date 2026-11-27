@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight, Briefcase } from 'lucide-react';
 import { profileData } from '../data/profile';
 
 const NAV_ITEMS = [
@@ -18,6 +18,8 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>('top');
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const portfolioHref = profileData.contact.portfolioUrl ?? '#top';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -56,24 +58,24 @@ export function Navbar() {
           : 'bg-[#F4F0E8]/70 backdrop-blur-xs border-b border-transparent'
       }`}
     >
-      <div className="editorial-container h-16 sm:h-20 flex items-center justify-between gap-4">
+      <div className="editorial-container h-16 sm:h-20 flex items-center justify-between gap-3">
         <a
           href="#top"
-          className="flex items-center gap-3 group shrink-0"
+          className="flex items-center gap-2.5 sm:gap-3 group shrink-0 min-w-0"
           aria-label={`${profileData.personal.fullName} — Back to top`}
         >
           <motion.span
             whileHover={{ scale: 1.05 }}
-            className="h-9 w-9 rounded-lg bg-[#252321] text-[#F4F0E8] flex items-center justify-center font-display text-sm font-extrabold tracking-tight group-hover:bg-[#B85C38] transition-colors"
+            className="h-9 w-9 rounded-lg bg-[#252321] text-[#F4F0E8] flex items-center justify-center font-display text-sm font-extrabold tracking-tight group-hover:bg-[#B85C38] transition-colors shrink-0"
           >
             PV
           </motion.span>
-          <span className="font-display text-sm sm:text-base font-bold tracking-tight text-[#252321] group-hover:text-[#B85C38] transition-colors">
+          <span className="font-display text-sm sm:text-base font-bold tracking-tight text-[#252321] group-hover:text-[#B85C38] transition-colors truncate">
             {profileData.personal.fullName}
           </span>
         </a>
 
-        <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-6 xl:gap-7">
+        <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-5 xl:gap-6">
           {NAV_ITEMS.map((item) => {
             const isActive = activeId === item.id;
             return (
@@ -99,7 +101,20 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <motion.a
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.98 }}
+            href={portfolioHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open Pawan Kumar Verma live portfolio website"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#B85C38]/35 bg-white px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs font-semibold tracking-wide text-[#252321] hover:border-[#B85C38] hover:text-[#B85C38] transition-colors whitespace-nowrap"
+          >
+            <Briefcase className="h-3.5 w-3.5 text-[#B85C38] shrink-0" aria-hidden="true" />
+            <span>Portfolio</span>
+          </motion.a>
+
           <motion.a
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.98 }}
@@ -151,6 +166,16 @@ export function Navbar() {
                   </a>
                 );
               })}
+              <a
+                href={portfolioHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-full border border-[#B85C38]/40 bg-[#F4F0E8] px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#252321]"
+              >
+                <Briefcase className="h-3.5 w-3.5 text-[#B85C38]" aria-hidden="true" />
+                Portfolio
+              </a>
               <a
                 href={profileData.contact.resumePdfPath}
                 download

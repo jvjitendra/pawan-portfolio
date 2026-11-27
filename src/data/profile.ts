@@ -212,8 +212,8 @@ export const profileData: ProfileData = {
     location: 'Ranchi, Jharkhand, India',
     linkedinUrl: 'https://www.linkedin.com/in/pawanvermame/',
     linkedinHandle: 'linkedin.com/in/pawanvermame',
-    githubUrl: null,
-    portfolioUrl: null,
+    githubUrl: 'https://github.com/jvjitendra/pawan-portfolio',
+    portfolioUrl: 'https://pawan-portfolio-liart.vercel.app/',
     resumePdfPath: '/documents/Pawan_Kumar_Verma_Resume.pdf',
     resumeDocxPath: '/documents/Pawan_Kumar_Verma_Resume.docx'
   },

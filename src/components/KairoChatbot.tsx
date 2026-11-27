@@ -7,6 +7,7 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  notice?: string;
 }
 
 const INITIAL_GREETING =
@@ -51,6 +52,7 @@ export function KairoChatbot() {
   ]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -58,9 +60,19 @@ export function KairoChatbot() {
     }
   }, [messages, isStreaming, isOpen]);
 
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
   const sendMessage = async (rawQuestion: string) => {
     const question = rawQuestion.trim();
     if (!question || isStreaming) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setErrorMsg(null);
     const userMsg: ChatMessage = {
@@ -82,6 +94,7 @@ export function KairoChatbot() {
       const response = await fetch('/api/kairo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           message: question,
           history: historyPayload
@@ -94,7 +107,7 @@ export function KairoChatbot() {
           const errJson = (await response.json()) as { error?: string };
           if (errJson.error) errText = errJson.error;
         } catch {
-          // ignore
+          // ignore parse failure
         }
         throw new Error(errText);
       }
@@ -120,11 +133,20 @@ export function KairoChatbot() {
           const payload = line.slice(5).trim();
           if (payload === '[DONE]') continue;
           try {
-            const parsed = JSON.parse(payload) as { text?: string };
-            if (parsed.text) {
+            const parsed = JSON.parse(payload) as { text?: string; notice?: string; error?: string };
+            if (parsed.error) {
+              setErrorMsg(parsed.error);
+            }
+            if (parsed.text || parsed.notice) {
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === assistantId ? { ...m, content: m.content + parsed.text } : m
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        content: parsed.text ? m.content + parsed.text : m.content,
+                        notice: parsed.notice ?? m.notice
+                      }
+                    : m
                 )
               );
             }
@@ -134,6 +156,9 @@ export function KairoChatbot() {
         }
       }
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
       const fallbackText =
         err instanceof Error ? err.message : 'Something went wrong while contacting Kairo.';
       setErrorMsg(fallbackText);
@@ -150,6 +175,9 @@ export function KairoChatbot() {
       );
     } finally {
       setIsStreaming(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
     }
   };
 
@@ -198,6 +226,7 @@ export function KairoChatbot() {
                 <button
                   type="button"
                   onClick={() => {
+                    abortRef.current?.abort();
                     setIsOpen(false);
                     setIsMinimized(false);
                   }}
@@ -247,7 +276,14 @@ export function KairoChatbot() {
                           ) : isUser ? (
                             msg.content
                           ) : (
-                            <div className="space-y-1">{renderFormattedText(msg.content)}</div>
+                            <div className="space-y-1">
+                              {renderFormattedText(msg.content)}
+                              {msg.notice && (
+                                <p className="mt-1.5 pt-1.5 border-t border-[#252321]/10 text-[10.5px] text-[#252321]/60 italic">
+                                  {msg.notice}
+                                </p>
+                              )}
+                            </div>
                           )}
                         </div>
                       </motion.div>

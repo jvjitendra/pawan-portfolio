@@ -10,6 +10,7 @@
     "generate:resume": "node scripts/export-profile-json.mjs && python scripts/generate_resume.py"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "dotenv": "^18.0.10",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",

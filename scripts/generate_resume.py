@@ -8,6 +8,7 @@ from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
+from docx.text.run import Run
 from PIL import Image, ImageDraw
 from reportlab.lib.colors import HexColor
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
@@ -151,6 +152,24 @@ class HeaderContactBar(Flowable):
         c.circle(cx, cy + s * 0.12, s * 0.13, stroke=0, fill=1)
         c.restoreState()
 
+    def _draw_briefcase(self, c, x: float, cy: float, s: float):
+        c.saveState()
+        c.setStrokeColor(HexColor(NAVY))
+        c.setFillColor(HexColor("#FFFFFF"))
+        c.setLineWidth(0.85)
+        body_x = x + s * 0.08
+        body_y = cy - s * 0.34
+        body_w = s * 0.84
+        body_h = s * 0.56
+        # Handle
+        c.roundRect(x + s * 0.32, body_y + body_h - 0.3, s * 0.36, s * 0.22, 0.8, stroke=1, fill=0)
+        # Main bag
+        c.roundRect(body_x, body_y, body_w, body_h, 1.1, stroke=1, fill=1)
+        # Flap & clasp detail
+        c.line(body_x, cy - s * 0.02, body_x + body_w, cy - s * 0.02)
+        c.line(x + s * 0.50, cy - s * 0.02, x + s * 0.50, cy - s * 0.14)
+        c.restoreState()
+
     def draw(self):
         c = self.canv
         p = self.data["personal"]
@@ -170,7 +189,7 @@ class HeaderContactBar(Flowable):
             {"kind": "linkedin", "label": "LinkedIn", "url": contact["linkedinUrl"], "color": NAVY, "bold": True},
         ]
         if contact.get("portfolioUrl"):
-            items.append({"kind": "pin", "label": "Portfolio", "url": contact["portfolioUrl"], "color": NAVY, "bold": True})
+            items.append({"kind": "briefcase", "label": "Portfolio", "url": contact["portfolioUrl"], "color": NAVY, "bold": True})
         items.append({"kind": "pin", "label": contact["location"], "url": None, "color": BLACK, "bold": False})
 
         # Measure total width so the entire bar centers cleanly
@@ -213,6 +232,8 @@ class HeaderContactBar(Flowable):
                 self._draw_mail(c, cursor_x, center_y, icon_size)
             elif it["kind"] == "linkedin":
                 self._draw_linkedin(c, cursor_x, center_y, icon_size)
+            elif it["kind"] == "briefcase":
+                self._draw_briefcase(c, cursor_x, center_y, icon_size)
             elif it["kind"] == "pin":
                 self._draw_pin(c, cursor_x, center_y, icon_size)
 
@@ -480,6 +501,11 @@ def _pil_icon_bytes(kind: str) -> io.BytesIO:
         d.ellipse([14, 6, 50, 42], fill=navy_rgba)
         d.polygon([(15, 28), (49, 28), (32, 58)], fill=navy_rgba)
         d.ellipse([24, 16, 40, 32], fill=(255, 255, 255, 255))
+    elif kind == "briefcase":
+        d.rounded_rectangle([20, 8, 44, 24], radius=4, outline=navy_rgba, width=5)
+        d.rounded_rectangle([6, 18, 58, 56], radius=6, fill=(255, 255, 255, 255), outline=navy_rgba, width=5)
+        d.line([(6, 35), (58, 35)], fill=navy_rgba, width=4)
+        d.line([(32, 35), (32, 42)], fill=navy_rgba, width=5)
     buf = io.BytesIO()
     im.save(buf, format="PNG")
     buf.seek(0)
@@ -502,14 +528,25 @@ def add_docx_hyperlink(paragraph, url: str, text: str, icon_kind: str | None = N
     part = paragraph.part
     r_id = part.relate_to(url, RT.HYPERLINK, is_external=True)
 
-    if icon_kind:
-        icon_run = paragraph.add_run()
-        icon_run.add_picture(_pil_icon_bytes(icon_kind), width=Cm(0.32), height=Cm(0.32))
-        spacer = paragraph.add_run(" ")
-        spacer.font.size = Pt(font_size_pt)
-
     hyperlink = OxmlElement("w:hyperlink")
     hyperlink.set(qn("r:id"), r_id)
+
+    if icon_kind:
+        icon_el = OxmlElement("w:r")
+        hyperlink.append(icon_el)
+        Run(icon_el, paragraph).add_picture(_pil_icon_bytes(icon_kind), width=Cm(0.32), height=Cm(0.32))
+
+        spacer_el = OxmlElement("w:r")
+        sp_rPr = OxmlElement("w:rPr")
+        sp_sz = OxmlElement("w:sz")
+        sp_sz.set(qn("w:val"), str(int(font_size_pt * 2)))
+        sp_rPr.append(sp_sz)
+        spacer_el.append(sp_rPr)
+        sp_t = OxmlElement("w:t")
+        sp_t.set(qn("xml:space"), "preserve")
+        sp_t.text = " "
+        spacer_el.append(sp_t)
+        hyperlink.append(spacer_el)
 
     new_run = OxmlElement("w:r")
     rPr = OxmlElement("w:rPr")
@@ -589,7 +626,7 @@ def build_docx(data: dict) -> None:
     add_docx_hyperlink(cp, c["linkedinUrl"], "LinkedIn", icon_kind="linkedin")
     if c.get("portfolioUrl"):
         cp.add_run("  |  ").font.size = Pt(8.2)
-        add_docx_hyperlink(cp, c["portfolioUrl"], "Portfolio", icon_kind="pin")
+        add_docx_hyperlink(cp, c["portfolioUrl"], "Portfolio", icon_kind="briefcase")
     cp.add_run("  |  ").font.size = Pt(8.2)
     pin_run = cp.add_run()
     pin_run.add_picture(_pil_icon_bytes("pin"), width=Cm(0.30), height=Cm(0.30))

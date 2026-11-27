@@ -1,3 +1,5 @@
+import 'dotenv/config';
+import { GoogleGenAI } from '@google/genai';
 import { buildKairoKnowledgeBase } from '../data/kairoContext';
 import { profileData } from '../data/profile';
 
@@ -473,29 +475,345 @@ CONVERSATION & INTENT RULES:
 ${buildKairoKnowledgeBase()}`;
 }
 
-export async function* streamKairoResponse(input: KairoRequestInput): AsyncGenerator<string> {
+export interface KairoStreamChunk {
+  text?: string;
+  notice?: string;
+  model?: string;
+  degraded?: boolean;
+}
+
+export type GeminiErrorCategory =
+  | 'auth'
+  | 'invalid_model'
+  | 'rate_limit'
+  | 'overload'
+  | 'timeout'
+  | 'network'
+  | 'unknown';
+
+export interface ClassifiedGeminiError {
+  category: GeminiErrorCategory;
+  status?: number;
+  retryableSameModel: boolean;
+  retryableFallback: boolean;
+  retryAfterMs?: number;
+  summary: string;
+}
+
+export interface GeminiStreamClient {
+  models: {
+    generateContentStream: (params: {
+      model: string;
+      contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+      config?: {
+        systemInstruction?: string;
+        temperature?: number;
+        maxOutputTokens?: number;
+      };
+    }) => Promise<AsyncIterable<{ text?: string }>>;
+  };
+}
+
+export interface KairoExecutionOptions {
+  client?: GeminiStreamClient;
+  apiKey?: string | null;
+  primaryModel?: string;
+  fallbackModels?: string[];
+  timeoutMs?: number;
+  totalDeadlineMs?: number;
+  maxAttemptsPerModel?: number;
+  sleepFn?: (ms: number) => Promise<void>;
+  disableRateLimit?: boolean;
+}
+
+const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+const DEFAULT_FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.7-flash'];
+const DEFAULT_REQUEST_TIMEOUT_MS = 9_000;
+const DEFAULT_TOTAL_DEADLINE_MS = 22_000;
+const MAX_ATTEMPTS_PER_MODEL = 2;
+
+function sleepWithTimer(ms: number): Promise<void> {
+  return new Promise((resolve) => globalThis.setTimeout(resolve, ms));
+}
+
+export function resolveGeminiModelCandidates(options?: KairoExecutionOptions): string[] {
+  const configuredPrimary = options?.primaryModel ?? getEnv('GEMINI_MODEL');
+  const primary = configuredPrimary?.trim() || DEFAULT_GEMINI_MODEL;
+
+  let fallbacks: string[];
+  if (options?.fallbackModels !== undefined) {
+    fallbacks = options.fallbackModels;
+  } else {
+    const rawFallbacks = getEnv('GEMINI_FALLBACK_MODELS');
+    fallbacks =
+      rawFallbacks !== undefined
+        ? rawFallbacks
+            .split(',')
+            .map((m) => m.trim())
+            .filter(Boolean)
+        : DEFAULT_FALLBACK_MODELS;
+  }
+
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  for (const candidate of [primary, ...fallbacks]) {
+    const normalized = candidate.trim();
+    if (normalized && !seen.has(normalized)) {
+      seen.add(normalized);
+      ordered.push(normalized);
+    }
+  }
+  return ordered;
+}
+
+function parseRetryAfterFromError(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const record = err as Record<string, unknown>;
+
+  let rawHeader: string | undefined;
+  const response = record.response as Record<string, unknown> | undefined;
+  const headers = (response?.headers ?? record.headers) as unknown;
+  if (headers && typeof headers === 'object') {
+    const maybeHeaders = headers as { get?: (name: string) => string | null; [k: string]: unknown };
+    if (typeof maybeHeaders.get === 'function') {
+      rawHeader = maybeHeaders.get('retry-after') ?? maybeHeaders.get('Retry-After') ?? undefined;
+    } else {
+      const direct = maybeHeaders['retry-after'] ?? maybeHeaders['Retry-After'];
+      if (typeof direct === 'string' || typeof direct === 'number') {
+        rawHeader = String(direct);
+      }
+    }
+  }
+
+  if (typeof rawHeader === 'string' && rawHeader.trim()) {
+    const trimmed = rawHeader.trim();
+    const numericSec = Number(trimmed);
+    if (Number.isFinite(numericSec) && numericSec >= 0) {
+      return Math.min(4_000, Math.max(150, Math.round(numericSec * 1_000)));
+    }
+    const parsedDate = Date.parse(trimmed);
+    if (!Number.isNaN(parsedDate)) {
+      return Math.min(4_000, Math.max(150, parsedDate - Date.now()));
+    }
+  }
+
+  const message = record.message;
+  if (typeof message === 'string') {
+    const match = message.match(/retry(?:\s+after|\s+in)?\s+(\d+(?:\.\d+)?)\s*(ms|s|sec|seconds?)?/i);
+    if (match) {
+      const num = Number(match[1]);
+      const unit = (match[2] ?? 's').toLowerCase();
+      if (Number.isFinite(num) && num >= 0) {
+        const ms = unit === 'ms' ? num : num * 1_000;
+        return Math.min(4_000, Math.max(150, Math.round(ms)));
+      }
+    }
+  }
+
+  return undefined;
+}
+
+export function classifyGeminiError(err: unknown): ClassifiedGeminiError {
+  const errObj = err && typeof err === 'object' ? (err as Record<string, unknown>) : {};
+  const rawMessage = err instanceof Error ? err.message : typeof errObj.message === 'string' ? errObj.message : String(err ?? '');
+  const msgLower = rawMessage.toLowerCase();
+
+  let status: number | undefined;
+  if (typeof errObj.status === 'number' && Number.isFinite(errObj.status)) {
+    status = errObj.status;
+  } else if (typeof errObj.code === 'number' && Number.isFinite(errObj.code)) {
+    status = errObj.code;
+  } else {
+    const statusMatch = rawMessage.match(/\b(400|401|403|404|408|429|500|502|503|504)\b/);
+    if (statusMatch) {
+      status = Number(statusMatch[1]);
+    }
+  }
+
+  const retryAfterMs = parseRetryAfterFromError(err);
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    /api[_\s-]?key[_\s-]?(invalid|not valid|expired)|permission_denied|unauthorized|forbidden/.test(msgLower)
+  ) {
+    return {
+      category: 'auth',
+      status,
+      retryableSameModel: false,
+      retryableFallback: false,
+      summary: `Authentication/permission rejected${status ? ` (HTTP ${status})` : ''}`
+    };
+  }
+
+  if (
+    status === 404 ||
+    /model\s+not\s+found|is\s+not\s+found|unknown\s+model|not\s+supported\s+for\s+generatecontent|no\s+longer\s+available/.test(msgLower)
+  ) {
+    return {
+      category: 'invalid_model',
+      status,
+      retryableSameModel: false,
+      retryableFallback: true,
+      summary: `Model unavailable or unsupported${status ? ` (HTTP ${status})` : ''}`
+    };
+  }
+
+  if (
+    status === 429 ||
+    /resource_exhausted|rate[\s-]?limit|quota[\s-]?(exceeded|exhausted)|too\s+many\s+requests/.test(msgLower)
+  ) {
+    return {
+      category: 'rate_limit',
+      status,
+      retryableSameModel: true,
+      retryableFallback: true,
+      retryAfterMs,
+      summary: `Rate limit or quota reached${status ? ` (HTTP ${status})` : ''}`
+    };
+  }
+
+  if (
+    status === 408 ||
+    errObj.name === 'AbortError' ||
+    errObj.name === 'TimeoutError' ||
+    /timed?\s*out|timeout|deadline\s*exceeded/.test(msgLower)
+  ) {
+    return {
+      category: 'timeout',
+      status,
+      retryableSameModel: true,
+      retryableFallback: true,
+      summary: `Request timed out${status ? ` (HTTP ${status})` : ''}`
+    };
+  }
+
+  if (
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    /unavailable|high\s+demand|overloaded|internal\s+error|service\s+unavailable/.test(msgLower)
+  ) {
+    return {
+      category: 'overload',
+      status,
+      retryableSameModel: true,
+      retryableFallback: true,
+      retryAfterMs,
+      summary: `Model service temporarily busy/unavailable${status ? ` (HTTP ${status})` : ''}`
+    };
+  }
+
+  if (
+    /fetch\s*failed|enotfound|econnreset|econnrefused|etimedout|network|socket|dns/.test(msgLower)
+  ) {
+    return {
+      category: 'network',
+      status,
+      retryableSameModel: true,
+      retryableFallback: true,
+      summary: 'Network connection error reaching Gemini API'
+    };
+  }
+
+  return {
+    category: 'unknown',
+    status,
+    retryableSameModel: false,
+    retryableFallback: true,
+    summary: `Unexpected Gemini API failure${status ? ` (HTTP ${status})` : ''}`
+  };
+}
+
+function buildFallbackNotice(reason: GeminiErrorCategory | 'missing_key' | 'empty_output'): string {
+  switch (reason) {
+    case 'missing_key':
+      return 'Live Gemini AI is not configured; answering from Pawan’s verified local knowledge base.';
+    case 'auth':
+      return 'Live Gemini AI authentication failed; answering from Pawan’s verified local knowledge base.';
+    case 'rate_limit':
+      return 'Live Gemini AI is temporarily rate-limited; answering from Pawan’s verified local knowledge base.';
+    case 'timeout':
+    case 'network':
+    case 'overload':
+    case 'invalid_model':
+    case 'empty_output':
+    case 'unknown':
+      return 'Live Gemini AI is temporarily unavailable; answering from Pawan’s verified local knowledge base.';
+  }
+}
+
+function computeBackoffDelayMs(attemptIndex: number, retryAfterMs?: number): number {
+  if (typeof retryAfterMs === 'number' && Number.isFinite(retryAfterMs) && retryAfterMs > 0) {
+    return retryAfterMs;
+  }
+  const baseMs = 350 * Math.pow(2, attemptIndex);
+  const jitter = 0.8 + Math.random() * 0.4;
+  return Math.min(2_500, Math.round(baseMs * jitter));
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = globalThis.setTimeout(() => {
+          const timeoutErr = new Error(`${label} timed out after ${timeoutMs}ms`);
+          timeoutErr.name = 'TimeoutError';
+          reject(timeoutErr);
+        }, timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      globalThis.clearTimeout(timer);
+    }
+  }
+}
+
+async function* emitLocalFallback(
+  message: string,
+  history: KairoHistoryItem[],
+  notice: string
+): AsyncGenerator<KairoStreamChunk> {
+  const reply = buildConversationalReply(message, history);
+  const words = reply.split(/(\s+)/);
+  for (let i = 0; i < words.length; i += 3) {
+    yield { text: words.slice(i, i + 3).join(''), degraded: true };
+  }
+  yield { notice, degraded: true };
+}
+
+export async function* streamKairoResponse(
+  input: KairoRequestInput,
+  options?: KairoExecutionOptions
+): AsyncGenerator<KairoStreamChunk> {
   const history = input.history ?? [];
   const intent = classifyIntent(input.message, history);
 
-  // Fast, crisp local handling for Greetings, Small Talk, Private ID guard, and ambiguous checks
+  // Fast, crisp local handling for Greetings, Small Talk, and Private ID guard
   if (
     intent === 'PrivateIdGuard' ||
     intent === 'Greeting' ||
     intent === 'SmallTalk'
   ) {
-    yield buildConversationalReply(input.message, history);
+    yield { text: buildConversationalReply(input.message, history) };
     return;
   }
 
-  const apiKey = getEnv('GEMINI_API_KEY');
-  if (!apiKey) {
-    const reply = buildConversationalReply(input.message, history);
-    const words = reply.split(/(\s+)/);
-    for (let i = 0; i < words.length; i += 3) {
-      yield words.slice(i, i + 3).join('');
-    }
+  const explicitApiKey = options?.apiKey === null ? undefined : options?.apiKey;
+  const apiKey = options?.apiKey !== undefined ? explicitApiKey : getEnv('GEMINI_API_KEY')?.trim();
+
+  if (!apiKey && !options?.client) {
+    yield* emitLocalFallback(input.message, history, buildFallbackNotice('missing_key'));
     return;
   }
+
+  const client: GeminiStreamClient =
+    options?.client ??
+    (new GoogleGenAI({ apiKey }) as unknown as GeminiStreamClient);
 
   const contents = [
     ...history.map((item) => ({
@@ -508,72 +826,138 @@ export async function* streamKairoResponse(input: KairoRequestInput): AsyncGener
     }
   ];
 
-  const endpoint =
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse';
+  const candidates = resolveGeminiModelCandidates(options);
+  const perAttemptTimeoutMs = options?.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+  const totalDeadlineMs = options?.totalDeadlineMs ?? DEFAULT_TOTAL_DEADLINE_MS;
+  const deadlineAt = Date.now() + totalDeadlineMs;
+  const sleep = options?.sleepFn ?? sleepWithTimer;
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey
-    },
-    body: JSON.stringify({
-      system_instruction: {
-        parts: [{ text: buildSystemInstruction() }]
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 380
+  let lastFailureReason: GeminiErrorCategory | 'empty_output' = 'unknown';
+
+  for (let candidateIdx = 0; candidateIdx < candidates.length; candidateIdx++) {
+    const model = candidates[candidateIdx];
+    const remainingBudgetMs = deadlineAt - Date.now();
+    if (remainingBudgetMs < 500) {
+      break;
+    }
+
+    const attemptsForCandidate =
+      options?.maxAttemptsPerModel ??
+      (candidateIdx === 0 ? MAX_ATTEMPTS_PER_MODEL : 1);
+    let stopAllCandidates = false;
+
+    for (let attempt = 0; attempt < attemptsForCandidate; attempt++) {
+      const budgetBeforeAttempt = deadlineAt - Date.now();
+      const attemptTimeoutMs = Math.min(perAttemptTimeoutMs, budgetBeforeAttempt);
+      if (attemptTimeoutMs < 40) {
+        stopAllCandidates = true;
+        break;
       }
-    })
-  });
 
-  if (!response.ok || !response.body) {
-    yield buildConversationalReply(input.message, history);
-    return;
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let emittedAny = false;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
-
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line.startsWith('data:')) continue;
-      const payload = line.slice(5).trim();
-      if (!payload || payload === '[DONE]') continue;
+      let emittedAny = false;
+      const startedAt = Date.now();
+      let iterator: AsyncIterator<{ text?: string }> | undefined;
 
       try {
-        const parsed = JSON.parse(payload) as {
-          candidates?: Array<{
-            content?: { parts?: Array<{ text?: string }> };
-          }>;
-        };
-        const chunkText = parsed.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text ?? '')
-          .join('');
-        if (chunkText) {
-          emittedAny = true;
-          yield chunkText;
+        const streamIterable = await withTimeout(
+          client.models.generateContentStream({
+            model,
+            contents,
+            config: {
+              systemInstruction: buildSystemInstruction(),
+              temperature: 0.35,
+              maxOutputTokens: 1024
+            }
+          }),
+          attemptTimeoutMs,
+          `Gemini stream init (${model})`
+        );
+
+        iterator = streamIterable[Symbol.asyncIterator]();
+
+        while (true) {
+          const remainingMs = Math.min(
+            attemptTimeoutMs - (Date.now() - startedAt),
+            deadlineAt - Date.now() + 5_000
+          );
+          if (remainingMs <= 0) {
+            const timeoutErr = new Error(`Gemini stream timed out after ${attemptTimeoutMs}ms`);
+            timeoutErr.name = 'TimeoutError';
+            throw timeoutErr;
+          }
+
+          const step = await withTimeout(
+            iterator.next(),
+            remainingMs,
+            `Gemini stream read (${model})`
+          );
+
+          if (step.done) break;
+          const chunkText = step.value?.text ?? '';
+          if (chunkText) {
+            emittedAny = true;
+            yield { text: chunkText, model };
+          }
         }
-      } catch {
-        // Ignore partial SSE JSON fragments
+
+        if (emittedAny) {
+          return;
+        }
+
+        lastFailureReason = 'empty_output';
+        console.warn(`[KAIRO] Gemini model "${model}" returned an empty stream; trying fallback if available.`);
+        break;
+      } catch (err) {
+        if (iterator && typeof iterator.return === 'function') {
+          try {
+            await iterator.return();
+          } catch {
+            // ignore cleanup errors on failed stream
+          }
+        }
+
+        if (emittedAny) {
+          const classifiedPartial = classifyGeminiError(err);
+          console.warn(
+            `[KAIRO] Gemini stream interrupted mid-response on "${model}": ${classifiedPartial.category} - ${classifiedPartial.summary}`
+          );
+          yield {
+            notice: 'The live response stream was briefly interrupted; feel free to ask a follow-up if anything looks incomplete.',
+            model,
+            degraded: true
+          };
+          return;
+        }
+
+        const classified = classifyGeminiError(err);
+        lastFailureReason = classified.category;
+        console.warn(
+          `[KAIRO] Gemini candidate "${model}" attempt ${attempt + 1}/${attemptsForCandidate} failed (${classified.category}): ${classified.summary}`
+        );
+
+        if (classified.category === 'auth' || !classified.retryableFallback) {
+          stopAllCandidates = true;
+          break;
+        }
+
+        if (!classified.retryableSameModel || attempt + 1 >= attemptsForCandidate) {
+          break;
+        }
+
+        const delayMs = computeBackoffDelayMs(attempt, classified.retryAfterMs);
+        if (deadlineAt - Date.now() <= delayMs + 500) {
+          break;
+        }
+        await sleep(delayMs);
       }
+    }
+
+    if (stopAllCandidates) {
+      break;
     }
   }
 
-  if (!emittedAny) {
-    yield buildConversationalReply(input.message, history);
-  }
+  yield* emitLocalFallback(input.message, history, buildFallbackNotice(lastFailureReason));
 }
 
 export interface HttpReqLike {
@@ -615,7 +999,11 @@ async function readJsonBody(req: HttpReqLike): Promise<unknown> {
   return raw ? JSON.parse(raw) : null;
 }
 
-export async function handleKairoHttp(req: HttpReqLike, res: HttpResLike): Promise<void> {
+export async function handleKairoHttp(
+  req: HttpReqLike,
+  res: HttpResLike,
+  options?: KairoExecutionOptions
+): Promise<void> {
   if (req.method !== 'POST') {
     res.statusCode = 405;
     res.setHeader('Content-Type', 'application/json');
@@ -623,23 +1011,25 @@ export async function handleKairoHttp(req: HttpReqLike, res: HttpResLike): Promi
     return;
   }
 
-  const fwd = req.headers?.['x-forwarded-for'];
-  const clientIp =
-    (Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0])?.trim() ||
-    req.socket?.remoteAddress ||
-    'local-client';
+  if (!options?.disableRateLimit) {
+    const fwd = req.headers?.['x-forwarded-for'];
+    const clientIp =
+      (Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0])?.trim() ||
+      req.socket?.remoteAddress ||
+      'local-client';
 
-  const rate = checkRateLimit(clientIp);
-  if (!rate.allowed) {
-    res.statusCode = 429;
-    res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Retry-After', String(rate.retryAfterSec));
-    res.end(
-      JSON.stringify({
-        error: `Too many requests. Please wait ${rate.retryAfterSec}s before asking Kairo again.`
-      })
-    );
-    return;
+    const rate = checkRateLimit(clientIp);
+    if (!rate.allowed) {
+      res.statusCode = 429;
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Retry-After', String(rate.retryAfterSec));
+      res.end(
+        JSON.stringify({
+          error: `Too many requests. Please wait ${rate.retryAfterSec}s before asking Kairo again.`
+        })
+      );
+      return;
+    }
   }
 
   let parsedBody: unknown;
@@ -664,12 +1054,20 @@ export async function handleKairoHttp(req: HttpReqLike, res: HttpResLike): Promi
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  if (res.write) {
+    res.write(': kairo-stream\n\n');
+  }
 
   try {
-    for await (const chunk of streamKairoResponse(validation.data)) {
-      const payload = `data: ${JSON.stringify({ text: chunk })}\n\n`;
-      if (res.write) {
-        res.write(payload);
+    for await (const chunk of streamKairoResponse(validation.data, options)) {
+      const eventBody: Record<string, string> = {};
+      if (chunk.text) eventBody.text = chunk.text;
+      if (chunk.notice) eventBody.notice = chunk.notice;
+      if (eventBody.text || eventBody.notice) {
+        const payload = `data: ${JSON.stringify(eventBody)}\n\n`;
+        if (res.write) {
+          res.write(payload);
+        }
       }
     }
     if (res.write) {
@@ -679,7 +1077,10 @@ export async function handleKairoHttp(req: HttpReqLike, res: HttpResLike): Promi
   } catch {
     if (res.write) {
       res.write(
-        `data: ${JSON.stringify({ text: buildConversationalReply(validation.data.message, validation.data.history) })}\n\n`
+        `data: ${JSON.stringify({
+          text: buildConversationalReply(validation.data.message, validation.data.history),
+          notice: buildFallbackNotice('unknown')
+        })}\n\n`
       );
       res.write('data: [DONE]\n\n');
     }
