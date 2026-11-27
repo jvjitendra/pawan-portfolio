@@ -1,0 +1,688 @@
+import { buildKairoKnowledgeBase } from '../data/kairoContext';
+import { profileData } from '../data/profile';
+
+export interface KairoHistoryItem {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface KairoRequestInput {
+  message: string;
+  history?: KairoHistoryItem[];
+}
+
+export type KairoIntent =
+  | 'Greeting'
+  | 'SmallTalk'
+  | 'PrivateIdGuard'
+  | 'Profile'
+  | 'Education'
+  | 'Skills'
+  | 'Projects'
+  | 'Coordination'
+  | 'Certifications'
+  | 'Contact'
+  | 'GeneralQuestions'
+  | 'Unknown';
+
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 20;
+const rateBuckets = new Map<string, number[]>();
+
+export function checkRateLimit(clientKey: string, now = Date.now()): {
+  allowed: boolean;
+  retryAfterSec: number;
+} {
+  const existing = rateBuckets.get(clientKey) ?? [];
+  const recent = existing.filter((ts) => now - ts < RATE_WINDOW_MS);
+
+  if (recent.length >= MAX_REQUESTS_PER_WINDOW) {
+    const oldest = recent[0] ?? now;
+    const retryAfterSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - oldest)) / 1000));
+    rateBuckets.set(clientKey, recent);
+    return { allowed: false, retryAfterSec };
+  }
+
+  recent.push(now);
+  rateBuckets.set(clientKey, recent);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+export function validateKairoPayload(raw: unknown):
+  | { ok: true; data: KairoRequestInput }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== 'object') {
+    return { ok: false, error: 'Request body must be a JSON object.' };
+  }
+
+  const body = raw as Record<string, unknown>;
+  if (typeof body.message !== 'string') {
+    return { ok: false, error: 'Message must be a non-empty string.' };
+  }
+
+  const cleanedMessage = body.message.replace(/[\u0000-\u001F\u007F]/g, ' ').trim();
+  if (!cleanedMessage) {
+    return { ok: false, error: 'Please enter a question for Kairo.' };
+  }
+  if (cleanedMessage.length > 500) {
+    return { ok: false, error: 'Message exceeds the 500-character limit.' };
+  }
+
+  const history: KairoHistoryItem[] = [];
+  if (Array.isArray(body.history)) {
+    for (const entry of body.history.slice(-10)) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        ((entry as Record<string, unknown>).role === 'user' ||
+          (entry as Record<string, unknown>).role === 'assistant') &&
+        typeof (entry as Record<string, unknown>).content === 'string'
+      ) {
+        history.push({
+          role: (entry as Record<string, unknown>).role as 'user' | 'assistant',
+          content: ((entry as Record<string, unknown>).content as string)
+            .replace(/[\u0000-\u001F\u007F]/g, ' ')
+            .trim()
+            .slice(0, 600)
+        });
+      }
+    }
+  }
+
+  return { ok: true, data: { message: cleanedMessage, history } };
+}
+
+function getEnv(name: string): string | undefined {
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  return proc?.env?.[name];
+}
+
+function isPrivateIdentifierQuery(query: string): boolean {
+  return /\b(roll\s*no|roll\s*number|registration\s*no|reg\.?\s*no|student\s*id|enrol+ment)\b/i.test(
+    query
+  );
+}
+
+const TYPO_MAP: Record<string, string> = {
+  helo: 'hello',
+  hlo: 'hello',
+  hii: 'hi',
+  hiii: 'hi',
+  heyy: 'hey',
+  hy: 'hi',
+  thx: 'thanks',
+  thnx: 'thanks',
+  thanku: 'thank you',
+  ty: 'thanks',
+  okie: 'okay',
+  oky: 'okay',
+  alrite: 'alright',
+  wht: 'what',
+  abt: 'about',
+  educaton: 'education',
+  eductaion: 'education',
+  edcuation: 'education',
+  degre: 'degree',
+  manpal: 'manipal',
+  manipall: 'manipal',
+  semister: 'semester',
+  skils: 'skills',
+  skil: 'skill',
+  exel: 'excel',
+  excell: 'excel',
+  proejct: 'project',
+  proejcts: 'projects',
+  projct: 'project',
+  projcts: 'projects',
+  reasearch: 'research',
+  certficate: 'certificate',
+  certficates: 'certificates',
+  certifcate: 'certificate',
+  certificationss: 'certifications',
+  cordination: 'coordination',
+  coordinaton: 'coordination',
+  evnt: 'event',
+  evnts: 'events',
+  experince: 'experience',
+  expereince: 'experience',
+  langauge: 'language',
+  langauges: 'languages',
+  contct: 'contact',
+  linkdin: 'linkedin',
+  linkdn: 'linkedin',
+  hobies: 'hobbies',
+  hoby: 'hobby',
+  achievment: 'achievement',
+  achievments: 'achievements'
+};
+
+const FUZZY_KEYWORDS: Record<string, string> = {
+  education: 'education',
+  manipal: 'manipal',
+  degree: 'degree',
+  semester: 'semester',
+  skills: 'skills',
+  excel: 'excel',
+  office: 'office',
+  projects: 'projects',
+  project: 'project',
+  research: 'research',
+  oneplus: 'oneplus',
+  coordination: 'coordination',
+  leadership: 'leadership',
+  certificates: 'certificates',
+  certifications: 'certifications',
+  experience: 'experience',
+  languages: 'languages',
+  hobbies: 'hobbies',
+  achievements: 'achievements',
+  contact: 'contact',
+  linkedin: 'linkedin'
+};
+
+function editDistanceAtMostOne(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a === b) return true;
+  let i = 0;
+  let j = 0;
+  let diffs = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      diffs += 1;
+      if (diffs > 1) return false;
+      if (a.length > b.length) i += 1;
+      else if (b.length > a.length) j += 1;
+      else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+  return diffs + (a.length - i) + (b.length - j) <= 1;
+}
+
+export function normalizeQuery(raw: string): string {
+  const lowered = raw
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/[^\w\s'+-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return lowered
+    .split(' ')
+    .map((tok) => {
+      if (TYPO_MAP[tok]) return TYPO_MAP[tok];
+      if (tok.length >= 4) {
+        for (const [target, canonical] of Object.entries(FUZZY_KEYWORDS)) {
+          if (editDistanceAtMostOne(tok, target)) return canonical;
+        }
+      }
+      return tok;
+    })
+    .join(' ');
+}
+
+function getLastTopicFromHistory(history: KairoHistoryItem[]): KairoIntent | null {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const content = history[i].content.toLowerCase();
+    if (history[i].role === 'assistant') {
+      if (content.includes('non-performing assets') || content.includes('oneplus')) {
+        return 'Projects';
+      }
+      if (content.includes('manipal university jaipur') && content.includes('sgpa')) {
+        return 'Education';
+      }
+      if (content.includes('ms excel') || content.includes('practical proficiency')) {
+        return 'Skills';
+      }
+      if (content.includes('event coordination')) {
+        return 'Coordination';
+      }
+      if (content.includes('certifications')) {
+        return 'Certifications';
+      }
+      if (content.includes('pawanverma.me@gmail.com')) {
+        return 'Contact';
+      }
+    }
+  }
+  return null;
+}
+
+export function classifyIntent(rawQuery: string, history: KairoHistoryItem[] = []): KairoIntent {
+  const q = normalizeQuery(rawQuery);
+
+  if (isPrivateIdentifierQuery(q)) {
+    return 'PrivateIdGuard';
+  }
+
+  // 1. Pure Greetings
+  if (
+    /^(hi+|hello+|hey+|yo|namaste|greetings|good\s*(morning|afternoon|evening)|hi\s+kairo|hello\s+kairo|hey\s+kairo)[!?. ]*$/i.test(
+      q
+    )
+  ) {
+    return 'Greeting';
+  }
+
+  // 2. Casual Small Talk & Acknowledgments
+  if (
+    /^(how\s*(are|r)\s*(you|u)|how('s|\s+is)\s*it\s*going|how\s*(are|r)\s*things|all\s*(well|good|ok|okay)|everything\s*(good|ok|well)|what'?s\s*up|wassup|sup|thanks(\s*(a\s*lot|so\s*much|kairo))?|thank\s*you(\s*(so\s*much|kairo))?|okay+|ok+|alright+|cool+|nice+|great+|awesome+|got\s*it|sounds\s*good|bye+|goodbye+|see\s*(you|ya))[!?. ]*$/i.test(
+      q
+    )
+  ) {
+    return 'SmallTalk';
+  }
+
+  // Check portfolio-specific intents
+  if (/\b(certifications?|certificates?|certs?|badges?|licenses?|diplomas?)\b/.test(q)) {
+    return 'Certifications';
+  }
+
+  if (/\b(projects?|npa\w*|banks?|oneplus|term papers?|dbb1206|research|4ps|swot|roa|roe|pcr|ibc|case stud\w*)\b/.test(q)) {
+    return 'Projects';
+  }
+
+  if (/\b(events?|coordination|coordinating|leadership|organis\w*|organiz\w*|extracurricular\w*)\b/.test(q)) {
+    return 'Coordination';
+  }
+
+  if (/\b(skills?|excel|ms\s*office|word|powerpoint|competenc\w*|strengths?|strongest|tools?|computer)\b/.test(q)) {
+    return 'Skills';
+  }
+
+  if (/\b(education|manipal|bba|sgpa|cgpa|degree|college|school|12th?|10th?|jac|cbse|marks|percentage|semesters?|study|studied|studying|coursework|academic\s+record)\b/.test(q)) {
+    return 'Education';
+  }
+
+  if (/\b(contact|email|mail|phone|mobile|call|reach|linkedin|location|ranchi|hire|resume|cv)\b/.test(q)) {
+    return 'Contact';
+  }
+
+  if (/\b(languages?|hindi|english|hobbies|hobby|interests?|achievements?|awards?|who\s*(built|made|created)\s*you|what\s*can\s*you\s*do|help)\b/.test(q)) {
+    return 'GeneralQuestions';
+  }
+
+  if (
+    /\b(about\s*(pawan|him)|tell\s*me\s*about\s*(pawan|him)|who\s*is\s*pawan|introduce|overview|summary|background|profile|fresher|work\s*experience|experience|internships?|jobs?|target\s*roles?|roles?)\b/.test(
+      q
+    )
+  ) {
+    return 'Profile';
+  }
+
+  // Follow-up continuation cues using immediate conversation context
+  if (
+    history.length > 0 &&
+    /\b(more|details|elaborate|explain|findings|results|that|this|second\s*one|first\s*one|else|what\s*about)\b/.test(
+      q
+    )
+  ) {
+    const prev = getLastTopicFromHistory(history);
+    if (prev) return prev;
+  }
+
+  return 'Unknown';
+}
+
+/**
+ * Context-aware conversational responder using strictly verified profileData.
+ */
+export function buildConversationalReply(
+  rawQuery: string,
+  history: KairoHistoryItem[] = []
+): string {
+  const q = normalizeQuery(rawQuery);
+  const intent = classifyIntent(rawQuery, history);
+
+  if (intent === 'PrivateIdGuard') {
+    const alsoCerts = /\b(certif\w*)\b/.test(q);
+    if (alsoCerts) {
+      return 'I cannot share private academic identifiers such as university roll numbers or registration numbers.\n\nRegarding certifications: no external certificates have been supplied in Pawan’s verified portfolio yet. His verified records center on his BBA (General Management) coursework at Manipal University Jaipur (8.32/10 SGPA), Class XII First Division (68.4%), and Class X (62.8%).';
+    }
+    return 'I cannot share private academic identifiers such as university roll numbers or registration numbers. Feel free to ask about Pawan’s education, skills, academic projects, or coordination activities instead!';
+  }
+
+  if (intent === 'Greeting') {
+    if (history.some((m) => m.role === 'assistant')) {
+      return 'Hey again! 👋 What else would you like to know about Pawan?';
+    }
+    return 'Hey! 👋 Welcome. What would you like to know about Pawan?';
+  }
+
+  if (intent === 'SmallTalk') {
+    if (/how\s*(are|r)\s*(you|u)|how('s|\s+is)\s*it\s*going|how\s*(are|r)\s*things/.test(q)) {
+      return "I'm doing great! Thanks for asking. 😊 How can I help you today?";
+    }
+    if (/all\s*(well|good|ok|okay)|everything\s*(good|ok|well)/.test(q)) {
+      return 'All good here! 😊 What can I help you explore?';
+    }
+    if (/what'?s\s*up|wassup|sup/.test(q)) {
+      return "Not much—just ready to help you explore Pawan's portfolio! What would you like to check?";
+    }
+    if (/thanks|thank\s*you/.test(q)) {
+      return "You're welcome! Happy to help.";
+    }
+    if (/bye|goodbye|see\s*(you|ya)/.test(q)) {
+      return 'Goodbye! Thanks for exploring Pawan’s portfolio.';
+    }
+    return 'Sounds good! Let me know anytime if you want to explore Pawan’s education, projects, skills, or contact details.';
+  }
+
+  if (intent === 'Certifications') {
+    return 'No external certifications have been uploaded or confirmed in Pawan’s verified portfolio yet, so I cannot list any. His verified academic credentials include his BBA General Management studies (8.32/10 SGPA across six semesters, subject to official verification), Class XII First Division (68.4%), and Class X (62.8%).';
+  }
+
+  if (intent === 'Projects') {
+    const npa = profileData.projects[0];
+    const op = profileData.projects[1];
+    const asksNpa = /\b(npa\w*|bank\w*|roa|roe|pcr|ibc|first\s*one)\b/.test(q);
+    const asksOnePlus = /\b(oneplus|4ps|swot|marketing|dbb1206|second\s*one)\b/.test(q);
+    const isFollowUp =
+      history.length > 0 &&
+      /\b(more|details|elaborate|that|this|findings|implications)\b/.test(q) &&
+      !asksNpa &&
+      !asksOnePlus;
+
+    if (isFollowUp) {
+      const lastAssistant = [...history]
+        .reverse()
+        .find((m) => m.role === 'assistant')?.content.toLowerCase() ?? '';
+      if (lastAssistant.includes('non-performing assets') && !lastAssistant.includes('oneplus')) {
+        return `Here are additional verified details from the **${npa.shortTitle}** study:\n• **Bank-Level ROA Comparison:** PNB showed 11.5% GNPA (-0.8% ROA), whereas SBI (9.0% GNPA / 0.2% ROA), Bank of Baroda (7.1% / 0.4%), and Canara Bank (6.5% / 0.3%) stayed profitable.\n• **Methodology & Frameworks:** Mixed-methods ratio/trend analysis, regression modelling, t-test/chi-square testing, and policy evaluation of RBI 90-day norms, AQR, SARFAESI Act (2002), IBC (2016), and Basel III.\n• **Key Recommendations:** Adopt risk-based credit appraisal, accelerate NCLT/IBC resolution timelines, and link capital support with stronger governance.`;
+      }
+      if (lastAssistant.includes('oneplus') && !lastAssistant.includes('non-performing assets')) {
+        return `Here are further findings from the **${op.shortTitle}** term paper:\n• **Launch & Community Strategy:** Leveraged an early invite-only scarcity model, community forums, global product livestreams, and tech influencer partnerships.\n• **Strategic Challenges & Implications:** Highlighted external semiconductor/component reliance and competition from Samsung, Apple, Xiaomi, Oppo, and Vivo—recommending customer analytics and stronger after-sales consistency.`;
+      }
+    }
+
+    if (asksNpa && !asksOnePlus) {
+      return `**${npa.shortTitle}** (Guide: ${npa.guide}, Manipal University Jaipur):\n• **Scope:** Evaluated Top 10 Indian PSBs (including SBI, PNB, Bank of Baroda, and Canara Bank) using 10 years of annual reports and RBI publications.\n• **Asset Quality & Buffers:** Gross NPAs rose from 5.4% (2015) to an 11.2% peak (2018) before easing to 6.8% (2023); Net NPAs moved from 6.0% (2018) to 2.2% (2023), while PCR rose from 50% to 72%.\n• **Profitability & Recovery:** ROE fell from 14% (2011) to -2% (2018) and recovered to 8% (2023). Sectoral stress concentrated in Infrastructure/Power (35%) and Corporate Loans (22%), with IBC leading recovery at 32%.`;
+    }
+
+    if (asksOnePlus && !asksNpa) {
+      return `**${op.shortTitle}** (${op.courseOrContext}, Manipal University Jaipur):\n• **4Ps & Positioning:** Analyzed OnePlus’s value-flagship pricing across Flagships ($600–$800, e.g., OnePlus 11), Nord mid-range launched in 2020 ($300–$500), and ecosystem audio accessories (~$150 Buds Pro).\n• **Omnichannel Footprint:** Examined D2C online and Amazon partnerships backed by ~2,000 global retail stores, ~1,000 service centers, and "Make in India" manufacturing.`;
+    }
+
+    return `Pawan completed two academic research projects at Manipal University Jaipur:\n\n1. **${npa.shortTitle}** (Guide: ${npa.guide}): Studied Top 10 Indian PSBs—tracking Gross NPAs peaking at 11.2% (2018) and declining to 6.8% (2023), PCR rising from 50% to 72%, ROE recovering from -2% to 8%, Infrastructure/Power representing 35% of NPAs, and IBC leading recovery at 32%.\n\n2. **${op.shortTitle}** (${op.courseOrContext}): Analyzed OnePlus’s 4Ps Marketing Mix, SWOT profile, pricing tiers ($600–$800 Flagship, $300–$500 Nord, ~$150 Buds Pro), ~2,000 retail stores, and ~1,000 service centers.`;
+  }
+
+  if (intent === 'Coordination') {
+    return 'At Manipal University Jaipur, Pawan assisted with online university event coordination—supporting planning & scheduling, participant communication, collaboration with peers and organizers, and structured virtual workflows. Specific event names or participant counts are not disclosed.';
+  }
+
+  if (intent === 'Skills') {
+    return 'Pawan’s capabilities span three clear categories:\n• **Computer & Office Tools (Practical):** MS Excel (Intermediate), MS Word, MS PowerPoint, General Computer Operations, and Digital Documentation.\n• **Business & Management (Academic):** Business Administration, Business Operations, Financial Management, Marketing Management, HR Management, Organizational Behaviour, and Business Analytics & MIS.\n• **Professional Competencies:** Event Coordination, Planning & Organization, Team Coordination, Communication, Time Management, and Task Management.';
+  }
+
+  if (intent === 'Education') {
+    if (/\b(12th?|10th?|school|inter|jac|cbse)\b/.test(q) && !/\b(bba|manipal|college|all)\b/.test(q)) {
+      return 'Pawan completed Class XII (Arts / Humanities) under JAC Ranchi at B.D.A. Inter College, Pichhri, Bermo (May 2023) with **342/500 (68.4%, First Division)**, and Class X under CBSE at Bharat Singh Public School, Bokaro (Apr 2020) with **62.8%**.';
+    }
+    return 'Pawan is pursuing his **BBA in General Management (Online Mode)** at Manipal University Jaipur (July 2023 – October 2026) with a calculated cumulative **SGPA of 8.32 / 10** across six semesters (subject to official record verification). Earlier, he earned **First Division (342/500 · 68.4%)** in Class XII Arts under JAC and **62.8%** in Class X under CBSE.';
+  }
+
+  if (intent === 'Contact') {
+    const c = profileData.contact;
+    return `You can reach Pawan at **${c.email}**, **${c.phoneFormatted}**, or on LinkedIn (**${c.linkedinHandle}**). He is based in ${c.location}.`;
+  }
+
+  if (intent === 'GeneralQuestions') {
+    if (/\b(languages?|hindi|english)\b/.test(q)) {
+      return 'Pawan’s verified language proficiencies are **Hindi (Native Proficiency)** and **English (Fluent Proficiency)**.';
+    }
+    if (/\b(hobbies|hobby|interests?)\b/.test(q)) {
+      return 'Pawan’s hobbies and personal interests have not yet been confirmed for publication in his verified portfolio.';
+    }
+    if (/\b(achievements?|awards?)\b/.test(q)) {
+      return 'Pawan’s verified academic milestones include an **8.32 / 10 cumulative SGPA** across six BBA semesters (subject to official verification), **First Division (68.4% · 342/500)** in Class XII Arts, and empirical banking asset-quality research across Top 10 Indian PSBs.';
+    }
+    return "I'm **KAIRO**, Pawan's portfolio assistant! You can ask me about his BBA education, skills (like MS Excel & management subjects), NPA & OnePlus academic projects, university event coordination, languages, or contact details.";
+  }
+
+  if (intent === 'Profile') {
+    if (/\b(experience|work\s*experience|internships?|jobs?)\b/.test(q)) {
+      return 'Pawan is an entry-level candidate with no prior corporate employment history. His practical exposure comes from empirical BBA research (banking NPAs and OnePlus marketing), Intermediate MS Excel & Office tools, and online university event coordination at Manipal University Jaipur.';
+    }
+    return '**Pawan Kumar Verma** is an entry-level **BBA – General Management** candidate at Manipal University Jaipur (8.32/10 cumulative SGPA across six semesters, subject to official record verification), based in Ranchi, Jharkhand. He is targeting Management Trainee, Business Operations, Business Development, Marketing, HR, and Administration roles, bringing banking & marketing research, Intermediate MS Excel, and online event coordination experience.';
+  }
+
+  // Unknown / Ambiguous -> concise clarification instead of bio dump
+  return "I want to make sure I answer what you're looking for! Could you clarify whether you'd like to know about Pawan's **education**, **skills**, **academic projects**, **event coordination**, or **contact details**?";
+}
+
+function buildSystemInstruction(): string {
+  return `You are KAIRO (Portfolio Intelligence), a warm, natural, conversational AI assistant embedded in Pawan Kumar Verma's portfolio.
+
+CONVERSATION & INTENT RULES:
+1. GREETINGS & SMALL TALK: If the user sends a casual greeting ("Hi", "Hello", "Hey") or small talk ("How are you?", "All well?", "What's up?", "Thanks", "Okay", "Alright"), reply briefly and naturally like a helpful human assistant. DO NOT dump Pawan's biography or resume unprompted!
+   - Example: "Hi" -> "Hey! 👋 Welcome. What would you like to know about Pawan?"
+   - Example: "How are you?" -> "I'm doing great! Thanks for asking. 😊 How can I help you today?"
+   - Example: "All well?" -> "All good here! 😊 What can I help you explore?"
+   - Example: "Thanks" -> "You're welcome! Happy to help."
+2. PROFILE QUERIES: Only share portfolio facts relevant to the user's specific question (Profile, Education, Skills, Projects, Coordination, Certifications, Contact, Languages).
+3. CONTEXT & BREVITY: Remember the ongoing conversation; do not repeat Pawan's bio after every turn. Keep replies concise and scannable.
+4. AMBIGUOUS INPUT: If the user's message is unclear or unrelated, ask a short clarifying question instead of outputting Pawan's summary.
+5. TYPOS & INFORMAL LANGUAGE: Understand misspellings and casual phrasing naturally.
+6. STRICT FACTUAL GROUNDING: Answer ONLY using the verified data below. Never invent corporate work experience, certifications, hobbies, event names, participant counts, or overstate degree completion beyond six semesters subject to official verification. NEVER reveal private academic identifiers (roll numbers / registration numbers).
+
+${buildKairoKnowledgeBase()}`;
+}
+
+export async function* streamKairoResponse(input: KairoRequestInput): AsyncGenerator<string> {
+  const history = input.history ?? [];
+  const intent = classifyIntent(input.message, history);
+
+  // Fast, crisp local handling for Greetings, Small Talk, Private ID guard, and ambiguous checks
+  if (
+    intent === 'PrivateIdGuard' ||
+    intent === 'Greeting' ||
+    intent === 'SmallTalk'
+  ) {
+    yield buildConversationalReply(input.message, history);
+    return;
+  }
+
+  const apiKey = getEnv('GEMINI_API_KEY');
+  if (!apiKey) {
+    const reply = buildConversationalReply(input.message, history);
+    const words = reply.split(/(\s+)/);
+    for (let i = 0; i < words.length; i += 3) {
+      yield words.slice(i, i + 3).join('');
+    }
+    return;
+  }
+
+  const contents = [
+    ...history.map((item) => ({
+      role: item.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: item.content }]
+    })),
+    {
+      role: 'user',
+      parts: [{ text: input.message }]
+    }
+  ];
+
+  const endpoint =
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse';
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
+    body: JSON.stringify({
+      system_instruction: {
+        parts: [{ text: buildSystemInstruction() }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 380
+      }
+    })
+  });
+
+  if (!response.ok || !response.body) {
+    yield buildConversationalReply(input.message, history);
+    return;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let emittedAny = false;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+
+      try {
+        const parsed = JSON.parse(payload) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
+        };
+        const chunkText = parsed.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text ?? '')
+          .join('');
+        if (chunkText) {
+          emittedAny = true;
+          yield chunkText;
+        }
+      } catch {
+        // Ignore partial SSE JSON fragments
+      }
+    }
+  }
+
+  if (!emittedAny) {
+    yield buildConversationalReply(input.message, history);
+  }
+}
+
+export interface HttpReqLike {
+  method?: string;
+  headers?: Record<string, string | string[] | undefined>;
+  socket?: { remoteAddress?: string };
+  body?: unknown;
+  on?: (event: string, listener: (chunk?: unknown) => void) => void;
+}
+
+export interface HttpResLike {
+  statusCode: number;
+  setHeader: (name: string, value: string) => void;
+  end: (body?: string) => void;
+  write?: (chunk: string) => boolean;
+}
+
+async function readJsonBody(req: HttpReqLike): Promise<unknown> {
+  if (req.body !== undefined) {
+    if (typeof req.body === 'string') {
+      return JSON.parse(req.body);
+    }
+    return req.body;
+  }
+
+  if (!req.on) return null;
+  const raw = await new Promise<string>((resolve, reject) => {
+    let acc = '';
+    req.on!('data', (chunk) => {
+      acc += String(chunk ?? '');
+      if (acc.length > 16_384) {
+        reject(new Error('Payload too large'));
+      }
+    });
+    req.on!('end', () => resolve(acc));
+    req.on!('error', reject);
+  });
+
+  return raw ? JSON.parse(raw) : null;
+}
+
+export async function handleKairoHttp(req: HttpReqLike, res: HttpResLike): Promise<void> {
+  if (req.method !== 'POST') {
+    res.statusCode = 405;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Method not allowed. Use POST.' }));
+    return;
+  }
+
+  const fwd = req.headers?.['x-forwarded-for'];
+  const clientIp =
+    (Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0])?.trim() ||
+    req.socket?.remoteAddress ||
+    'local-client';
+
+  const rate = checkRateLimit(clientIp);
+  if (!rate.allowed) {
+    res.statusCode = 429;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Retry-After', String(rate.retryAfterSec));
+    res.end(
+      JSON.stringify({
+        error: `Too many requests. Please wait ${rate.retryAfterSec}s before asking Kairo again.`
+      })
+    );
+    return;
+  }
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = await readJsonBody(req);
+  } catch {
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Invalid JSON request payload.' }));
+    return;
+  }
+
+  const validation = validateKairoPayload(parsedBody);
+  if (!validation.ok) {
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: validation.error }));
+    return;
+  }
+
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+
+  try {
+    for await (const chunk of streamKairoResponse(validation.data)) {
+      const payload = `data: ${JSON.stringify({ text: chunk })}\n\n`;
+      if (res.write) {
+        res.write(payload);
+      }
+    }
+    if (res.write) {
+      res.write('data: [DONE]\n\n');
+    }
+    res.end();
+  } catch {
+    if (res.write) {
+      res.write(
+        `data: ${JSON.stringify({ text: buildConversationalReply(validation.data.message, validation.data.history) })}\n\n`
+      );
+      res.write('data: [DONE]\n\n');
+    }
+    res.end();
+  }
+}

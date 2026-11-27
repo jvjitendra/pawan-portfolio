@@ -1,0 +1,10 @@
+node_modules
+dist
+scripts/profile.generated.json
+tsconfig.tsbuildinfo
+Pawan Photo.png
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.local
