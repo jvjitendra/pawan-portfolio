@@ -119,23 +119,21 @@ export function KairoChatbot() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let receivedAnyText = false;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split('\n\n');
-        buffer = events.pop() ?? '';
-
-        for (const evt of events) {
-          const line = evt.trim();
+      const processSseBlock = (block: string) => {
+        for (const rawLine of block.split(/\r?\n/)) {
+          const line = rawLine.trim();
           if (!line.startsWith('data:')) continue;
           const payload = line.slice(5).trim();
-          if (payload === '[DONE]') continue;
+          if (!payload || payload === '[DONE]') continue;
           try {
             const parsed = JSON.parse(payload) as { text?: string; notice?: string; error?: string };
             if (parsed.error) {
               setErrorMsg(parsed.error);
+            }
+            if (parsed.text) {
+              receivedAnyText = true;
             }
             if (parsed.text || parsed.notice) {
               setMessages((prev) =>
@@ -154,6 +152,36 @@ export function KairoChatbot() {
             // ignore partial SSE fragment
           }
         }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split(/\r?\n\r?\n/);
+        buffer = events.pop() ?? '';
+
+        for (const evt of events) {
+          processSseBlock(evt);
+        }
+      }
+
+      const trailing = buffer + decoder.decode();
+      if (trailing.trim()) {
+        processSseBlock(trailing);
+      }
+
+      if (!receivedAnyText) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId && !m.content
+              ? {
+                  ...m,
+                  content: 'I ran into an empty response stream. Please ask your question again.'
+                }
+              : m
+          )
+        );
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {

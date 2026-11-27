@@ -1,5 +1,4 @@
-import 'dotenv/config';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI } from '@google/genai/web';
 import { buildKairoKnowledgeBase } from '../data/kairoContext';
 import { profileData } from '../data/profile';
 
@@ -509,8 +508,19 @@ export interface GeminiStreamClient {
         systemInstruction?: string;
         temperature?: number;
         maxOutputTokens?: number;
+        abortSignal?: AbortSignal;
       };
     }) => Promise<AsyncIterable<{ text?: string }>>;
+    generateContent?: (params: {
+      model: string;
+      contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+      config?: {
+        systemInstruction?: string;
+        temperature?: number;
+        maxOutputTokens?: number;
+        abortSignal?: AbortSignal;
+      };
+    }) => Promise<{ text?: string }>;
   };
 }
 
@@ -528,8 +538,8 @@ export interface KairoExecutionOptions {
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const DEFAULT_FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.7-flash'];
-const DEFAULT_REQUEST_TIMEOUT_MS = 9_000;
-const DEFAULT_TOTAL_DEADLINE_MS = 22_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 8_500;
+const DEFAULT_TOTAL_DEADLINE_MS = 18_500;
 const MAX_ATTEMPTS_PER_MODEL = 2;
 
 function sleepWithTimer(ms: number): Promise<void> {
@@ -663,13 +673,18 @@ export function classifyGeminiError(err: unknown): ClassifiedGeminiError {
     status === 429 ||
     /resource_exhausted|rate[\s-]?limit|quota[\s-]?(exceeded|exhausted)|too\s+many\s+requests/.test(msgLower)
   ) {
+    const retryDelayMatch = rawMessage.match(/retryDelay["']?\s*:\s*["']?(\d+)s/i);
+    const retryDelaySec = retryDelayMatch ? Number(retryDelayMatch[1]) : 0;
+    const isDailyOrLongQuota =
+      /generaterequestsperday|requests\s+per\s+day|freetier|retry\s+in\s+\d+\s*(h|hour|hours)/i.test(rawMessage) ||
+      retryDelaySec > 30;
     return {
       category: 'rate_limit',
       status,
-      retryableSameModel: true,
+      retryableSameModel: !isDailyOrLongQuota,
       retryableFallback: true,
       retryAfterMs,
-      summary: `Rate limit or quota reached${status ? ` (HTTP ${status})` : ''}`
+      summary: `${isDailyOrLongQuota ? 'Daily quota reached' : 'Rate limit or quota reached'}${status ? ` (HTTP ${status})` : ''}`
     };
   }
 
@@ -753,13 +768,19 @@ function computeBackoffDelayMs(attemptIndex: number, retryAfterMs?: number): num
   return Math.min(2_500, Math.round(baseMs * jitter));
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+async function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  label: string,
+  onTimeout?: () => void
+): Promise<T> {
   let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
   try {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
         timer = globalThis.setTimeout(() => {
+          onTimeout?.();
           const timeoutErr = new Error(`${label} timed out after ${timeoutMs}ms`);
           timeoutErr.name = 'TimeoutError';
           reject(timeoutErr);
@@ -857,6 +878,7 @@ export async function* streamKairoResponse(
       let emittedAny = false;
       const startedAt = Date.now();
       let iterator: AsyncIterator<{ text?: string }> | undefined;
+      const attemptAbort = new AbortController();
 
       try {
         const streamIterable = await withTimeout(
@@ -866,11 +888,13 @@ export async function* streamKairoResponse(
             config: {
               systemInstruction: buildSystemInstruction(),
               temperature: 0.35,
-              maxOutputTokens: 1024
+              maxOutputTokens: 1024,
+              abortSignal: attemptAbort.signal
             }
           }),
           attemptTimeoutMs,
-          `Gemini stream init (${model})`
+          `Gemini stream init (${model})`,
+          () => attemptAbort.abort()
         );
 
         iterator = streamIterable[Symbol.asyncIterator]();
@@ -881,6 +905,7 @@ export async function* streamKairoResponse(
             deadlineAt - Date.now() + 5_000
           );
           if (remainingMs <= 0) {
+            attemptAbort.abort();
             const timeoutErr = new Error(`Gemini stream timed out after ${attemptTimeoutMs}ms`);
             timeoutErr.name = 'TimeoutError';
             throw timeoutErr;
@@ -889,7 +914,8 @@ export async function* streamKairoResponse(
           const step = await withTimeout(
             iterator.next(),
             remainingMs,
-            `Gemini stream read (${model})`
+            `Gemini stream read (${model})`,
+            () => attemptAbort.abort()
           );
 
           if (step.done) break;
@@ -904,10 +930,40 @@ export async function* streamKairoResponse(
           return;
         }
 
+        // Empty stream recovery: try non-streaming generateContent if budget remains
+        const syncBudgetMs = Math.min(perAttemptTimeoutMs, deadlineAt - Date.now());
+        if (client.models.generateContent && syncBudgetMs >= 3_500) {
+          const syncAbort = new AbortController();
+          const syncResp = await withTimeout(
+            client.models.generateContent({
+              model,
+              contents,
+              config: {
+                systemInstruction: buildSystemInstruction(),
+                temperature: 0.35,
+                maxOutputTokens: 1024,
+                abortSignal: syncAbort.signal
+              }
+            }),
+            syncBudgetMs,
+            `Gemini generateContent (${model})`,
+            () => syncAbort.abort()
+          );
+          const syncText = syncResp?.text?.trim();
+          if (syncText) {
+            const words = syncText.split(/(\s+)/);
+            for (let i = 0; i < words.length; i += 6) {
+              yield { text: words.slice(i, i + 6).join(''), model };
+            }
+            return;
+          }
+        }
+
         lastFailureReason = 'empty_output';
         console.warn(`[KAIRO] Gemini model "${model}" returned an empty stream; trying fallback if available.`);
         break;
       } catch (err) {
+        attemptAbort.abort();
         if (iterator && typeof iterator.return === 'function') {
           try {
             await iterator.return();
@@ -930,7 +986,46 @@ export async function* streamKairoResponse(
         }
 
         const classified = classifyGeminiError(err);
-        lastFailureReason = classified.category;
+
+        // If SSE stream failed due to transport reset (not overload/rate_limit/auth/invalid_model/timeout), try non-stream once
+        const syncBudgetMs = Math.min(perAttemptTimeoutMs, deadlineAt - Date.now());
+        if (
+          (classified.category === 'network' || classified.category === 'unknown') &&
+          client.models.generateContent &&
+          syncBudgetMs >= 3_500
+        ) {
+          try {
+            const syncAbort = new AbortController();
+            const syncResp = await withTimeout(
+              client.models.generateContent({
+                model,
+                contents,
+                config: {
+                  systemInstruction: buildSystemInstruction(),
+                  temperature: 0.35,
+                  maxOutputTokens: 1024,
+                  abortSignal: syncAbort.signal
+                }
+              }),
+              syncBudgetMs,
+              `Gemini non-stream fallback (${model})`,
+              () => syncAbort.abort()
+            );
+            const syncText = syncResp?.text?.trim();
+            if (syncText) {
+              const words = syncText.split(/(\s+)/);
+              for (let i = 0; i < words.length; i += 6) {
+                yield { text: words.slice(i, i + 6).join(''), model };
+              }
+              return;
+            }
+          } catch (syncErr) {
+            lastFailureReason = classifyGeminiError(syncErr).category;
+          }
+        } else {
+          lastFailureReason = classified.category;
+        }
+
         console.warn(
           `[KAIRO] Gemini candidate "${model}" attempt ${attempt + 1}/${attemptsForCandidate} failed (${classified.category}): ${classified.summary}`
         );
@@ -976,11 +1071,12 @@ export interface HttpResLike {
 }
 
 async function readJsonBody(req: HttpReqLike): Promise<unknown> {
-  if (req.body !== undefined) {
-    if (typeof req.body === 'string') {
-      return JSON.parse(req.body);
+  const preParsed = req.body;
+  if (preParsed !== undefined) {
+    if (typeof preParsed === 'string') {
+      return preParsed ? JSON.parse(preParsed) : null;
     }
-    return req.body;
+    return preParsed;
   }
 
   if (!req.on) return null;
@@ -1046,7 +1142,11 @@ export async function handleKairoHttp(
   if (!validation.ok) {
     res.statusCode = 400;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: validation.error }));
+    res.end(
+      JSON.stringify({
+        error: 'error' in validation ? validation.error : 'Invalid request payload.'
+      })
+    );
     return;
   }
 
