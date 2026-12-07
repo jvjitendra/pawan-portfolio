@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Briefcase, CheckCircle2, Download, FileText, Github, Linkedin, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { Briefcase, CheckCircle2, Download, FileText, Linkedin, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { profileData } from '../data/profile';
@@ -92,22 +92,6 @@ export function ContactSection() {
                     <Briefcase className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span>Live Portfolio</span>
-                </motion.a>
-              )}
-
-              {contact.githubUrl && (
-                <motion.a
-                  whileHover={{ x: 4 }}
-                  transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                  href={contact.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3.5 text-sm sm:text-base text-[#FFFFFF] hover:text-[#b85c38] transition-colors group"
-                >
-                  <span className="h-10 w-10 rounded-full bg-white/8 group-hover:bg-[#b85c38]/25 flex items-center justify-center text-[#b85c38] shrink-0 transition-colors">
-                    <Github className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span>github.com/jvjitendra/pawan-portfolio</span>
                 </motion.a>
               )}
 
