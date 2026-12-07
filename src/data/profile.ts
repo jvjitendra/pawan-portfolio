@@ -168,6 +168,23 @@ export interface ProfileData {
   skills: SkillCategory[];
   projects: ProjectItem[];
   leadership: LeadershipItem[];
+  universityLeadership: {
+    sectionTitle: string;
+    overview: string;
+    metrics: { label: string; value: string; context: string }[];
+    talentIdentification: string[];
+    operationsManagement: string[];
+    campaigns: {
+      id: string;
+      brand: string;
+      label: string;
+      role: string;
+      teamSize: string;
+      summary: string;
+      focusAreas: string[];
+    }[];
+    resumeBullets: string[];
+  };
   certifications: CertificateItem[];
   achievements: AchievementItem[];
   hobbies: HobbyItem[];
@@ -278,6 +295,18 @@ export const profileData: ProfileData = {
     competencies: [...l.competencies],
     resumeBullets: [...l.resumeBullets]
   })),
+  universityLeadership: {
+    sectionTitle: verifiedProfile.universityLeadership.sectionTitle,
+    overview: verifiedProfile.universityLeadership.overview,
+    metrics: verifiedProfile.universityLeadership.metrics.map((m) => ({ ...m })),
+    talentIdentification: [...verifiedProfile.universityLeadership.talentIdentification],
+    operationsManagement: [...verifiedProfile.universityLeadership.operationsManagement],
+    campaigns: verifiedProfile.universityLeadership.campaigns.map((c) => ({
+      ...c,
+      focusAreas: [...c.focusAreas]
+    })),
+    resumeBullets: [...verifiedProfile.universityLeadership.resumeBullets]
+  },
   certifications: [...verifiedProfile.certifications],
   achievements: verifiedProfile.achievements.map((a) => ({
     ...a,

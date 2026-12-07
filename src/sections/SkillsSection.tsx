@@ -24,7 +24,7 @@ export function SkillsSection() {
   ];
 
   return (
-    <section id="skills" className="bg-[#FFFFFF] py-20 sm:py-28 border-b border-[#252321]/10">
+    <section id="skills" className="bg-[#d9a477]/18 text-[#252321] py-20 sm:py-28 border-b border-[#252321]/10">
       <div className="editorial-container">
         <SectionHeading
           indexNumber="03"
@@ -37,7 +37,7 @@ export function SkillsSection() {
         <div
           role="tablist"
           aria-label="Filter skill categories"
-          className="mb-10 flex flex-wrap gap-2 border-b border-[#252321]/10 pb-4"
+          className="mb-10 flex flex-wrap gap-2 border-b border-[#252321]/12 pb-4"
         >
           {tabs.map((tab) => {
             const active = filter === tab.id;
@@ -49,7 +49,7 @@ export function SkillsSection() {
                 type="button"
                 onClick={() => setFilter(tab.id)}
                 className={`relative rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                  active ? 'text-white' : 'text-[#252321]/70 hover:text-[#252321]'
+                  active ? 'text-[#FFFFFF]' : 'text-[#252321]/70 hover:text-[#252321]'
                 }`}
               >
                 {active && (
@@ -66,14 +66,14 @@ export function SkillsSection() {
         </div>
 
         <div
-          className={`grid grid-cols-1 gap-10 ${
+          className={`grid grid-cols-1 gap-8 ${
             visibleCategories.length === 1 ? 'md:grid-cols-1 max-w-2xl' : 'md:grid-cols-2'
           }`}
         >
           {visibleCategories.map((category, index) => (
             <Reveal key={category.id} delay={index * 0.08}>
-              <div className="border-t-2 border-[#B85C38] pt-6">
-                <span className="inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-[#B85C38]">
+              <div className="rounded-2xl bg-[#FFFFFF] text-[#252321] border-t-4 border-[#d9a477] p-6 sm:p-8 shadow-[0_14px_34px_rgba(37,51,74,0.06)]">
+                <span className="inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-[#252321]/65">
                   {category.nature}
                 </span>
 
@@ -81,7 +81,7 @@ export function SkillsSection() {
                   {category.title}
                 </h3>
 
-                <p className="mt-2 text-sm text-[#252321]/70 leading-relaxed min-h-[2.75rem]">
+                <p className="mt-2 text-sm text-[#252321]/75 leading-relaxed min-h-[2.75rem]">
                   {category.description}
                 </p>
 
@@ -102,15 +102,15 @@ export function SkillsSection() {
                     >
                       <span className="flex items-center gap-2.5">
                         <span
-                          className="h-1.5 w-1.5 rounded-full bg-[#D9A477] group-hover:bg-[#B85C38] transition-colors"
+                          className="h-1.5 w-1.5 rounded-full bg-[#d9a477] group-hover:bg-[#252321] transition-colors"
                           aria-hidden="true"
                         />
-                        <span className="group-hover:text-[#B85C38] transition-colors">
+                        <span className="group-hover:text-[#252321] transition-colors">
                           {skill.name}
                         </span>
                       </span>
                       {skill.level && (
-                        <span className="rounded-full bg-[#F4F0E8] px-3 py-0.5 text-xs font-semibold text-[#B85C38]">
+                        <span className="rounded-full bg-[#d9a477]/35 px-3 py-0.5 text-xs font-semibold text-[#252321]">
                           {skill.level}
                         </span>
                       )}

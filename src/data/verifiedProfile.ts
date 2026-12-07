@@ -33,20 +33,20 @@ export const verifiedProfile = {
     shortName: 'Pawan Verma',
     headline: 'BBA – General Management',
     resumeHeadline: 'BBA – General Management',
-    subHeadline: 'Business Operations · Marketing · Business Development · Management',
+    subHeadline: 'HR Management · People Operations · Team Leadership · Talent Coordination · Business Operations',
     positioningBadge: 'BBA – General Management · Manipal University Jaipur',
-    careerStage: 'Early-Career Business Administration Graduate Track (Course Completed Oct 2026)',
+    careerStage: 'Early-Career HR & Operations Graduate Track (Course Completed Oct 2026)',
     location: 'Ranchi, Jharkhand, India',
     portraitPath: '/images/pawan-portrait.png',
     heroSummary:
-      'Business Administration graduate in General Management from Manipal University Jaipur (Online Mode, July 2023 – October 2026) with an 8.32 / 10 calculated cumulative SGPA. Combines empirical banking and consumer-tech marketing research with intermediate Microsoft Excel skills and university event coordination.',
+      'Business Administration graduate in General Management from Manipal University Jaipur (Online Mode, July 2023 – October 2026) with an 8.32 / 10 calculated cumulative SGPA. Combines university-level campaign leadership, talent identification, and team coordination with empirical banking research and intermediate Microsoft Excel proficiency.',
     aboutParagraphs: [
       'I completed my Bachelor of Business Administration (BBA) in General Management through Manipal University Jaipur’s online program between July 2023 and October 2026, earning a calculated cumulative SGPA of 8.32 / 10 across six semesters.',
-      'My undergraduate studies built a structured foundation across business operations, marketing strategy, financial analysis, organizational behaviour, and management information systems. Through academic research, I examined ten-year Non-Performing Asset (NPA) and profitability trends across India’s Public Sector Banks and evaluated OnePlus’s global marketing mix and competitive positioning.',
-      'Alongside coursework, I supported online university event organization—assisting with scheduling, participant communication, and structured virtual coordination. Combining analytical coursework with practical Microsoft Office proficiency, I am focused on early-career roles in Business Operations, Management Trainee programs, Business Development, Marketing, Human Resources, and Administration.'
+      'My undergraduate studies built a structured foundation across human resource management, organizational behaviour, business operations, financial analysis, and management information systems. Through academic research, I examined ten-year Non-Performing Asset (NPA) and profitability trends across India’s Public Sector Banks and evaluated OnePlus’s global strategy and competitive positioning.',
+      'Alongside coursework, I led university-level campaign operations—managing ~6–10 campaigns with ~12–15 students per campaign, identifying and deploying student talent, coordinating weekly performance reviews across ~50 indicators, and overseeing ~320 forms across all campaigns. I am focused on early-career roles in HR Management, People Operations, Talent Acquisition Coordination, Business Operations, Operations Coordination, and Management Trainee programs.'
     ],
     resumeSummary:
-      'Business Administration candidate who completed the six-semester BBA (General Management, Online Mode) program at Manipal University Jaipur (July 2023 – October 2026; 8.32 / 10 calculated cumulative SGPA). Combines empirical banking research on Indian Public Sector Bank NPAs and consumer-tech marketing analysis (OnePlus 4Ps & SWOT) with Intermediate MS Excel, MS Office productivity tools, and online university event coordination. Seeking entry-level roles in Business Operations, Management Trainee tracks, Business Development, Marketing, HR, and Administration.'
+      'Business Administration graduate (BBA – General Management, Online Mode, Manipal University Jaipur, July 2023 – October 2026; 8.32 / 10 calculated cumulative SGPA). Combines university-level leadership across ~6–10 campaigns (~12–15 students per campaign, ~50 performance indicators, ~320 forms coordinated) and talent identification with empirical banking research and Intermediate MS Excel. Seeking entry-level roles in HR Operations, People Operations, Talent Coordination, Business Operations, and Management Trainee tracks.'
   },
 
   // 2 & 3 & 4. Academic background, educational qualifications & performance
@@ -500,6 +500,126 @@ export const verifiedProfile = {
     }
   ],
 
+  // 8b. University-Level Leadership & Campaign Operations (separate from formal Work Experience)
+  universityLeadership: {
+    sectionTitle: 'University-Level Leadership & Campaign Operations',
+    overview:
+      'Led end-to-end university-level campaign operations across ~6–10 campaigns, coordinating ~12–15 students per campaign, ~50 performance indicators in weekly reviews, and ~320 forms across all campaigns.',
+    metrics: [
+      { label: 'University Campaigns', value: '~6–10', context: 'End-to-end campaign operations' },
+      { label: 'Students per Campaign', value: '~12–15', context: 'Selected & coordinated team' },
+      { label: 'Performance Indicators', value: '~50', context: 'Monitored in weekly reviews' },
+      { label: 'Forms Coordinated', value: '~320', context: 'Across all campaigns' }
+    ],
+    talentIdentification: [
+      'Identified suitable student candidates based on communication, confidence, public-speaking ability, presentation skills, interpersonal abilities, and individual potential.',
+      'Selected and deployed team members into structured campaign roles aligned with their strengths.'
+    ],
+    operationsManagement: [
+      'Managed team coordination, planning, resource identification, task allocation, delegation, execution oversight, and output monitoring.',
+      'Coordinated weekly performance reviews and monitored ~50 performance indicators to keep execution on track.',
+      'Coordinated ~320 forms across all campaigns covering registration, participation, feedback, and campaign-related data collection.',
+      'Worked closely with faculty members, HODs, and mentors, receiving appreciation for leadership and campaign execution.'
+    ],
+    campaigns: [
+      {
+        id: 'pepsico',
+        brand: 'PepsiCo',
+        label: 'University-level campaign associated with PepsiCo',
+        role: 'Campaign Operations & Team Coordination',
+        teamSize: '~12–15 students',
+        summary:
+          'Led university-level campaign planning, student team selection, task delegation, and execution oversight for campus activities associated with PepsiCo.',
+        focusAreas: ['Team Selection & Deployment', 'Task Allocation', 'Execution Oversight'],
+        details: [
+          'Campaign context: University-level campus activation associated with PepsiCo as part of ~6–10 coordinated student-led brand campaigns.',
+          'Role & responsibilities: Directed end-to-end campaign operations, campus scheduling, and on-ground execution oversight.',
+          'Team selection & deployment: Evaluated and deployed ~12–15 students based on communication, confidence, and interpersonal readiness.',
+          'Team coordination & task allocation: Assigned clear booth, outreach, and registration roles with structured handoffs.',
+          'Planning, monitoring & follow-up: Tracked ~50 weekly performance indicators and contributed to ~320 forms across campaigns, earning HOD and faculty appreciation.',
+          'Relevant skills demonstrated: Operational Planning, Team Leadership, Delegation, Stakeholder Communication.'
+        ]
+      },
+      {
+        id: 'nykaa',
+        brand: 'Nykaa',
+        label: 'University-level campaign associated with Nykaa',
+        role: 'Campaign Operations & Team Coordination',
+        teamSize: '~12–15 students',
+        summary:
+          'Coordinated student teams, resource planning, and weekly review tracking for university-level campaign activities associated with Nykaa.',
+        focusAreas: ['Resource Identification', 'Team Coordination', 'Weekly Review Tracking'],
+        details: [
+          'Campaign context: University-level engagement campaign associated with Nykaa focused on structured student outreach.',
+          'Role & responsibilities: Managed campaign operations, resource identification, and faculty/mentor alignment.',
+          'Team selection & deployment: Selected ~12–15 students with strong presentation, public-speaking, and interpersonal skills.',
+          'Team coordination & task allocation: Distributed outreach, engagement, and data-collection duties across student sub-teams.',
+          'Planning, monitoring & follow-up: Conducted weekly performance reviews (~50 indicators) and maintained registration/feedback form pipelines.',
+          'Relevant skills demonstrated: Resource Planning, Cross-Team Coordination, Performance Tracking, Event Execution.'
+        ]
+      },
+      {
+        id: 'lakme',
+        brand: 'Lakmé',
+        label: 'University-level campaign associated with Lakmé',
+        role: 'Campaign Operations & Team Coordination',
+        teamSize: '~12–15 students',
+        summary:
+          'Managed student team deployment, communication workflows, and output monitoring for university-level campaign activities associated with Lakmé.',
+        focusAreas: ['Talent Deployment', 'Communication Workflows', 'Output Monitoring'],
+        details: [
+          'Campaign context: University-level campus campaign associated with Lakmé requiring polished student representation.',
+          'Role & responsibilities: Oversaw student deployment, communication workflows, and daily execution standards.',
+          'Team selection & deployment: Identified ~12–15 confident student presenters suited for high-engagement campus interactions.',
+          'Team coordination & task allocation: Structured shift schedules, briefing notes, and role-specific deliverables.',
+          'Planning, monitoring & follow-up: Monitored output quality against weekly review benchmarks and feedback form targets.',
+          'Relevant skills demonstrated: Talent Identification, Workflow Structuring, Quality Oversight, Interpersonal Leadership.'
+        ]
+      },
+      {
+        id: 'samsung',
+        brand: 'Samsung',
+        label: 'University-level campaign associated with Samsung',
+        role: 'Campaign Operations & Team Coordination',
+        teamSize: '~12–15 students',
+        summary:
+          'Oversaw campaign scheduling, delegation, and structured student coordination for university-level campaign activities associated with Samsung.',
+        focusAreas: ['Planning & Scheduling', 'Delegation', 'Performance Monitoring'],
+        details: [
+          'Campaign context: University-level campus campaign associated with Samsung involving coordinated student-led demonstrations.',
+          'Role & responsibilities: Directed campaign scheduling, task delegation, and operational readiness.',
+          'Team selection & deployment: Recruited and deployed ~12–15 students demonstrating strong communication and presentation clarity.',
+          'Team coordination & task allocation: Balanced team workloads across campus touchpoints and registration desks.',
+          'Planning, monitoring & follow-up: Tracked weekly performance indicators (~50 metrics) and ensured timely form/data submissions.',
+          'Relevant skills demonstrated: Schedule Management, Structured Delegation, Operational Discipline, Team Accountability.'
+        ]
+      },
+      {
+        id: 'hdfc-mf',
+        brand: 'HDFC Mutual Fund',
+        label: 'University-level campaign associated with HDFC Mutual Fund',
+        role: 'End-to-End Campaign Management & Execution Oversight',
+        teamSize: '~12–15 students',
+        summary:
+          'Handled end-to-end campaign management and execution oversight—identifying and selecting students, managing responsibilities, planning, allocating resources, and monitoring progress and output.',
+        focusAreas: ['End-to-End Oversight', 'Resource Allocation', 'Team Output Monitoring'],
+        details: [
+          'Campaign context: University-level financial awareness campaign associated with HDFC Mutual Fund.',
+          'Role & responsibilities: Handled end-to-end campaign management, resource allocation, and execution oversight.',
+          'Team selection & deployment: Identified and selected ~12–15 students capable of explaining financial concepts clearly.',
+          'Team coordination & task allocation: Selected student team members handled awareness activity using campaign documents on HDFC Mutual Fund, Balanced Funds, Equity Funds, and ~3–4 additional fund categories.',
+          'Planning, monitoring & follow-up: Monitored progress, weekly performance indicators, and form collection, earning recognition from HODs, faculty, and mentors.',
+          'Relevant skills demonstrated: End-to-End Campaign Management, Resource Allocation, Financial Awareness Coordination, Execution Oversight.'
+        ]
+      }
+    ],
+    resumeBullets: [
+      'Managed ~6–10 university-level campaigns associated with PepsiCo, Nykaa, Lakmé, Samsung, and HDFC Mutual Fund, leading ~12–15 students per campaign.',
+      'Identified, selected, and deployed student candidates based on communication, confidence, public-speaking, presentation, and interpersonal skills.',
+      'Directed planning, resource identification, task allocation, delegation, weekly performance reviews (~50 indicators), and ~320 forms across all campaigns; recognized by faculty, HODs, and mentors.'
+    ]
+  },
+
   // 9. Certifications (populate only when actual certificates exist)
   certifications: [] as {
     id: string;
@@ -517,19 +637,21 @@ export const verifiedProfile = {
     employmentStatus:
       'Early-career candidate available for full-time entry-level roles following completion of BBA coursework in October 2026.',
     targetRoles: [
-      'Management Trainee',
+      'HR Coordinator',
+      'People Operations Associate',
+      'Talent Acquisition Coordinator',
+      'Recruitment Coordinator',
+      'Employee Engagement Coordinator',
       'Business Operations Executive',
-      'Business Development Executive',
-      'Marketing Executive',
-      'HR Executive',
-      'Administration Executive',
-      'Event Coordination',
-      'Operations & Management'
+      'Operations Coordinator',
+      'Administrative Operations',
+      'Management Trainee',
+      'Organizational Coordination'
     ],
     workExperienceNote:
-      'Early-career professional with academic research projects, office productivity skills, and online university event coordination experience; no prior corporate employment or internship.',
+      'Early-career professional with university-level campaign leadership, talent identification, academic research projects, and office productivity skills; no prior formal corporate employment or internship.',
     careerInterestsSummary:
-      'Business operations, management trainee tracks, business development, marketing strategy, human resources, and administrative coordination.'
+      'HR management, human resource operations, people operations, talent acquisition coordination, employee engagement, business operations, operations coordination, administrative operations, and management trainee tracks.'
   },
 
   // Non-redundant academic & research highlights (distinct from Education score cards)

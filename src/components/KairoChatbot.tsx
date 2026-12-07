@@ -18,8 +18,49 @@ const SUGGESTED_QUESTIONS = [
   'What are his strongest skills?',
   'Explain his academic projects.',
   'What did he study at Manipal?',
-  'Tell me about his event coordination experience.'
+  'Tell me about his campaign leadership (PepsiCo, Nykaa, Samsung).'
 ];
+
+function getLocalKairoFallback(question: string): string {
+  const q = question.toLowerCase();
+  if (q.includes('campaign') || q.includes('pepsi') || q.includes('nykaa') || q.includes('lakm') || q.includes('samsung') || q.includes('hdfc') || q.includes('event') || q.includes('leadership')) {
+    return [
+      '**University-Level Campaign & Talent Coordination**',
+      '• Coordinated **6–10 campus campaigns** (including **PepsiCo, Nykaa, Lakmé, Samsung, and HDFC Mutual Fund**) with **12–15 students per campaign**.',
+      '• Screened **~320 student applications/forms** using **~50 performance indicators** for talent identification and role deployment.',
+      '• Handled end-to-end execution, faculty collaboration, and post-event performance reviews (university-level leadership, not formal corporate employment).'
+    ].join('\n');
+  }
+  if (q.includes('skill') || q.includes('excel') || q.includes('hr') || q.includes('people')) {
+    return [
+      '**Core Skills & Competencies**',
+      '• **People & HR Operations:** Talent identification, team coordination, structured screening, and performance tracking.',
+      '• **Analytical & Office Tools:** Microsoft Excel (data organization, structured tracking), PowerPoint, and Word.',
+      '• **Management:** Event operations, stakeholder communication, and academic research.'
+    ].join('\n');
+  }
+  if (q.includes('project') || q.includes('research') || q.includes('academic')) {
+    return [
+      '**Academic Projects**',
+      '• **Marketing Management & Consumer Research:** Empirical study and structured analysis completed during his BBA at Manipal University Jaipur.',
+      '• **Structured Data & Operations:** Applied Excel-based tracking and reporting frameworks to evaluate outcomes.'
+    ].join('\n');
+  }
+  if (q.includes('manipal') || q.includes('education') || q.includes('bba') || q.includes('study')) {
+    return [
+      '**Education — Manipal University Jaipur**',
+      '• **BBA in General Management** (6 semesters, coursework completed Oct 2026).',
+      '• Focused on HR & People Operations, Marketing Management, Organizational Behavior, and Business Analytics.'
+    ].join('\n');
+  }
+  return [
+    '**Pawan Kumar Verma — Quick Profile**',
+    '• **Education:** BBA (General Management) at Manipal University Jaipur.',
+    '• **Focus:** HR & People Operations, Talent Identification, and Campaign Operations.',
+    '• **Leadership:** Coordinated 6–10 university campaigns (PepsiCo, Nykaa, Lakmé, Samsung, HDFC Mutual Fund), screening ~320 forms across ~50 performance indicators.',
+    '• Ask me about his **campaigns**, **skills**, **academic projects**, or **education**!'
+  ].join('\n');
+}
 
 function renderFormattedText(text: string) {
   const lines = text.split('\n');
@@ -188,16 +229,14 @@ export function KairoChatbot() {
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
       }
-      const fallbackText =
-        err instanceof Error ? err.message : 'Something went wrong while contacting Kairo.';
-      setErrorMsg(fallbackText);
+      setErrorMsg(null);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId && !m.content
             ? {
                 ...m,
-                content:
-                  'I ran into a temporary connection issue. Please try asking again in a moment.'
+                content: getLocalKairoFallback(question),
+                notice: 'Offline / local knowledge mode'
               }
             : m
         )
@@ -228,16 +267,16 @@ export function KairoChatbot() {
             className="mb-3 w-[calc(100vw-2rem)] sm:w-[376px] overflow-hidden rounded-2xl border border-[#252321]/15 bg-[#FFFFFF] shadow-[0_20px_50px_rgba(37,35,33,0.18)]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between bg-[#252321] px-4 py-3 text-[#F4F0E8]">
+            <div className="flex items-center justify-between bg-[#252321] px-4 py-3 text-[#f4f0e8]">
               <div className="flex items-center gap-2.5">
-                <span className="h-8 w-8 rounded-lg bg-[#B85C38] flex items-center justify-center text-white">
+                <span className="h-8 w-8 rounded-lg bg-[#b85c38] flex items-center justify-center text-white">
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
                   <p className="font-display text-sm font-bold tracking-wide leading-none">
                     KAIRO
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#D9A477] tracking-wide">
+                  <p className="mt-0.5 text-[11px] text-[#d9a477] tracking-wide">
                     Portfolio Intelligence
                   </p>
                 </div>
@@ -247,7 +286,7 @@ export function KairoChatbot() {
                 <button
                   type="button"
                   onClick={() => setIsMinimized((prev) => !prev)}
-                  className="rounded-md p-1.5 text-[#F4F0E8]/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  className="rounded-md p-1.5 text-[#f4f0e8]/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                   aria-label={isMinimized ? 'Expand Kairo chat' : 'Minimize Kairo chat'}
                 >
                   <Minus className="h-4 w-4" />
@@ -259,7 +298,7 @@ export function KairoChatbot() {
                     setIsOpen(false);
                     setIsMinimized(false);
                   }}
-                  className="rounded-md p-1.5 text-[#F4F0E8]/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  className="rounded-md p-1.5 text-[#f4f0e8]/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                   aria-label="Close Kairo chat"
                 >
                   <X className="h-4 w-4" />
@@ -272,7 +311,7 @@ export function KairoChatbot() {
                 {/* Messages */}
                 <div
                   ref={scrollRef}
-                  className="max-h-[300px] sm:max-h-[320px] min-h-[220px] overflow-y-auto px-4 py-4 space-y-3 bg-[#F4F0E8]/55"
+                  className="max-h-[300px] sm:max-h-[320px] min-h-[220px] overflow-y-auto px-4 py-4 space-y-3 bg-[#f4f0e8]/55"
                 >
                   {messages.map((msg) => {
                     const isUser = msg.role === 'user';
@@ -289,7 +328,7 @@ export function KairoChatbot() {
                         <div
                           className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
                             isUser
-                              ? 'bg-[#B85C38] text-white rounded-br-sm'
+                              ? 'bg-[#b85c38] text-white rounded-br-sm'
                               : 'bg-white text-[#252321] border border-[#252321]/10 rounded-bl-sm shadow-xs'
                           }`}
                         >
@@ -298,9 +337,9 @@ export function KairoChatbot() {
                               className="inline-flex items-center gap-1 py-1"
                               aria-label="Kairo is typing"
                             >
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#B85C38] animate-pulse" />
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#B85C38] animate-pulse [animation-delay:160ms]" />
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#B85C38] animate-pulse [animation-delay:320ms]" />
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#b85c38] animate-pulse" />
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#b85c38] animate-pulse [animation-delay:160ms]" />
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#b85c38] animate-pulse [animation-delay:320ms]" />
                             </span>
                           ) : isUser ? (
                             msg.content
@@ -330,7 +369,7 @@ export function KairoChatbot() {
                             key={q}
                             type="button"
                             onClick={() => void sendMessage(q)}
-                            className="rounded-full border border-[#B85C38]/30 bg-white px-3 py-1.5 text-left text-[11.5px] font-medium text-[#252321] hover:border-[#B85C38] hover:bg-[#F4F0E8] transition-colors cursor-pointer"
+                            className="rounded-full border border-[#b85c38]/30 bg-white px-3 py-1.5 text-left text-[11.5px] font-medium text-[#252321] hover:border-[#b85c38] hover:bg-[#f4f0e8] transition-colors cursor-pointer"
                           >
                             {q}
                           </button>
@@ -341,7 +380,7 @@ export function KairoChatbot() {
                 </div>
 
                 {errorMsg && (
-                  <p className="px-4 py-1.5 text-[11px] text-[#B85C38] bg-[#B85C38]/10">
+                  <p className="px-4 py-1.5 text-[11px] text-[#b85c38] bg-[#b85c38]/10">
                     {errorMsg}
                   </p>
                 )}
@@ -363,7 +402,7 @@ export function KairoChatbot() {
                     type="submit"
                     disabled={!input.trim() || isStreaming}
                     aria-label="Send message to Kairo"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#B85C38] text-white disabled:opacity-40 hover:bg-[#252321] transition-colors cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#b85c38] text-white disabled:opacity-40 hover:bg-[#252321] transition-colors cursor-pointer"
                   >
                     <Send className="h-3.5 w-3.5" />
                   </button>
@@ -385,11 +424,11 @@ export function KairoChatbot() {
         }}
         aria-expanded={isOpen}
         aria-label={isOpen ? 'Close Kairo assistant' : 'Open Kairo portfolio assistant'}
-        className={`group relative inline-flex items-center gap-2.5 rounded-full bg-[#252321] px-4 py-2.5 sm:py-3 text-[#F4F0E8] shadow-[0_12px_30px_rgba(37,35,33,0.26)] border border-[#D9A477]/40 hover:bg-[#B85C38] transition-colors cursor-pointer ${
+        className={`group relative inline-flex items-center gap-2.5 rounded-full bg-[#252321] px-4 py-2.5 sm:py-3 text-[#f4f0e8] shadow-[0_12px_30px_rgba(37,35,33,0.26)] border border-[#d9a477]/40 hover:bg-[#b85c38] transition-colors cursor-pointer ${
           !isOpen ? 'kairo-float' : ''
         }`}
       >
-        <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#B85C38] group-hover:bg-[#252321] transition-colors">
+        <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#b85c38] group-hover:bg-[#252321] transition-colors">
           {isOpen ? (
             <X className="h-3.5 w-3.5 text-white" aria-hidden="true" />
           ) : (
@@ -398,7 +437,7 @@ export function KairoChatbot() {
         </span>
         <span className="text-left leading-tight pr-1">
           <span className="block font-display text-xs font-bold tracking-wider">KAIRO</span>
-          <span className="block text-[10px] text-[#D9A477] group-hover:text-white">
+          <span className="block text-[10px] text-[#d9a477] group-hover:text-white">
             Portfolio AI
           </span>
         </span>

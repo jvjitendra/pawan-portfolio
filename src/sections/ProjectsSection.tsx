@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BarChart3, BookOpen, ChevronDown, ChevronUp, Table2 } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
+import { JellyCard } from '../components/EditorialMotion';
 import { SectionHeading } from '../components/SectionHeading';
 import { profileData, type ProjectItem } from '../data/profile';
 import { EDITORIAL_EASE, VIEWPORT_ONCE, fadeSlideUp, staggerContainer } from '../utils/motion';
@@ -21,17 +22,18 @@ function ProjectCard({
   const [tab, setTab] = useState<DetailTab>('analysis');
 
   return (
-    <motion.article
-      variants={fadeSlideUp(20, 0.55)}
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
-      className="bg-white border-t-2 border-[#252321]/20 hover:border-[#B85C38] transition-colors shadow-[0_10px_32px_rgba(37,35,33,0.04)] p-6 sm:p-9"
-    >
+    <JellyCard>
+      <motion.article
+        variants={fadeSlideUp(20, 0.55)}
+        whileHover={{ y: -3 }}
+        transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
+        className="rounded-2xl bg-[#FFFFFF] border border-[#252321]/10 border-t-4 border-t-[#d9a477] hover:border-t-[#252321] transition-colors shadow-[0_10px_32px_rgba(37,51,74,0.06)] p-6 sm:p-9"
+      >
       {/* Card Header */}
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
         <div className="max-w-4xl">
-          <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold uppercase tracking-[0.16em] text-[#B85C38]">
-            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold uppercase tracking-[0.16em] text-[#252321]">
+            <BookOpen className="h-4 w-4 text-[#d9a477] shrink-0" aria-hidden="true" />
             <span>Study 0{index + 1}</span>
             <span className="text-[#252321]/30">·</span>
             <span>{project.category}</span>
@@ -55,8 +57,8 @@ function ProjectCard({
           aria-expanded={expanded}
           className={`shrink-0 self-start inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
             expanded
-              ? 'bg-[#252321] text-[#F4F0E8] hover:bg-[#B85C38]'
-              : 'bg-[#B85C38] text-white hover:bg-[#252321]'
+              ? 'bg-[#d9a477] text-[#252321] hover:bg-[#b85c38]'
+              : 'bg-[#252321] text-[#FFFFFF] hover:bg-[#d9a477] hover:text-[#252321]'
           }`}
         >
           {expanded ? (
@@ -73,12 +75,12 @@ function ProjectCard({
         </motion.button>
       </div>
 
-      <p className="mt-4 text-base text-[#252321]/82 leading-relaxed max-w-4xl">{project.summary}</p>
+      <p className="mt-4 text-base text-[#252321]/85 leading-relaxed max-w-4xl">{project.summary}</p>
 
       {/* Metrics Strip with Replaying Counters */}
       <div className="mt-6 pt-6 border-t border-[#252321]/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {project.metrics.map((m, mIdx) => (
-          <div key={m.label} className="bg-[#F4F0E8] p-4 border-l-2 border-[#B85C38]">
+          <div key={m.label} className="rounded-xl bg-[#d9a477]/20 p-4 border-l-4 border-[#d9a477]">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#252321]/70">
               {m.label}
             </p>
@@ -119,8 +121,8 @@ function ProjectCard({
                   onClick={() => setTab('analysis')}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     tab === 'analysis'
-                      ? 'bg-[#B85C38] text-white'
-                      : 'bg-[#F4F0E8] text-[#252321] hover:bg-[#D9A477]/35'
+                      ? 'bg-[#252321] text-white'
+                      : 'bg-[#FFFFFF] text-[#252321] hover:bg-[#d9a477]/25'
                   }`}
                 >
                   Framework & Findings
@@ -131,8 +133,8 @@ function ProjectCard({
                     onClick={() => setTab('tables')}
                     className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       tab === 'tables'
-                        ? 'bg-[#B85C38] text-white'
-                        : 'bg-[#F4F0E8] text-[#252321] hover:bg-[#D9A477]/35'
+                        ? 'bg-[#252321] text-white'
+                        : 'bg-[#FFFFFF] text-[#252321] hover:bg-[#d9a477]/25'
                     }`}
                   >
                     <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -145,8 +147,8 @@ function ProjectCard({
                     onClick={() => setTab('charts')}
                     className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       tab === 'charts'
-                        ? 'bg-[#B85C38] text-white'
-                        : 'bg-[#F4F0E8] text-[#252321] hover:bg-[#D9A477]/35'
+                        ? 'bg-[#252321] text-white'
+                        : 'bg-[#FFFFFF] text-[#252321] hover:bg-[#d9a477]/25'
                     }`}
                   >
                     <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -167,15 +169,15 @@ function ProjectCard({
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                       <div className="lg:col-span-7 space-y-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="bg-[#F4F0E8]/70 p-4 border-t-2 border-[#B85C38]">
-                            <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B85C38] mb-1.5">
+                          <div className="bg-[#FFFFFF]/70 p-4 border-t-2 border-[#b85c38]">
+                            <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b85c38] mb-1.5">
                               Project Objective
                             </h4>
                             <p className="text-sm text-[#252321]/82 leading-relaxed">
                               {project.objective}
                             </p>
                           </div>
-                          <div className="bg-[#F4F0E8]/70 p-4 border-t-2 border-[#252321]">
+                          <div className="bg-[#FFFFFF]/70 p-4 border-t-2 border-[#252321]">
                             <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#252321] mb-1.5">
                               Analytical Framework
                             </h4>
@@ -186,13 +188,13 @@ function ProjectCard({
                         </div>
 
                         <div>
-                          <h4 className="text-xs font-bold uppercase tracking-[0.16em] text-[#B85C38] mb-3">
+                          <h4 className="text-xs font-bold uppercase tracking-[0.16em] text-[#b85c38] mb-3">
                             Key Observations
                           </h4>
                           <ul className="space-y-2.5 text-sm text-[#252321]/85">
                             {project.keyObservations.map((obs, idx) => (
                               <li key={idx} className="flex items-start gap-2.5">
-                                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#B85C38] shrink-0" />
+                                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#b85c38] shrink-0" />
                                 <span>{obs}</span>
                               </li>
                             ))}
@@ -206,7 +208,7 @@ function ProjectCard({
                           <ul className="space-y-2 text-sm text-[#252321]/80">
                             {project.businessImplications.map((imp, idx) => (
                               <li key={idx} className="flex items-start gap-2.5">
-                                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#D9A477] shrink-0" />
+                                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#b85c38] shrink-0" />
                                 <span>{imp}</span>
                               </li>
                             ))}
@@ -214,7 +216,7 @@ function ProjectCard({
                         </div>
                       </div>
 
-                      <div className="lg:col-span-5 space-y-6 bg-[#F4F0E8]/70 p-6 self-start">
+                      <div className="lg:col-span-5 space-y-6 bg-[#FFFFFF]/70 p-6 self-start">
                         <div>
                           <h4 className="text-xs font-bold uppercase tracking-[0.16em] text-[#252321] mb-2">
                             Research Approach
@@ -231,7 +233,7 @@ function ProjectCard({
                           <ul className="space-y-2 text-sm text-[#252321]/75">
                             {project.methodology.map((item, i) => (
                               <li key={i} className="flex items-start gap-2.5">
-                                <span className="mt-2 h-1 w-1 rounded-full bg-[#B85C38] shrink-0" />
+                                <span className="mt-2 h-1 w-1 rounded-full bg-[#b85c38] shrink-0" />
                                 <span>{item}</span>
                               </li>
                             ))}
@@ -268,7 +270,7 @@ function ProjectCard({
                           <div className="overflow-x-auto border border-[#252321]/12">
                             <table className="w-full text-left border-collapse text-sm">
                               <thead>
-                                <tr className="bg-[#252321] text-[#F4F0E8]">
+                                <tr className="bg-[#252321] text-[#FFFFFF]">
                                   {tbl.headers.map((h) => (
                                     <th
                                       key={h}
@@ -281,7 +283,7 @@ function ProjectCard({
                               </thead>
                               <tbody className="divide-y divide-[#252321]/10 bg-white">
                                 {tbl.rows.map((row, rIdx) => (
-                                  <tr key={rIdx} className="hover:bg-[#F4F0E8]/60 transition-colors">
+                                  <tr key={rIdx} className="hover:bg-[#FFFFFF]/60 transition-colors">
                                     {row.map((cell, cIdx) => (
                                       <td
                                         key={cIdx}
@@ -307,7 +309,7 @@ function ProjectCard({
                   {tab === 'charts' && project.charts && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                       {project.charts.map((chart) => (
-                        <div key={chart.id} className="bg-[#F4F0E8]/60 p-6 border-t-2 border-[#B85C38]">
+                        <div key={chart.id} className="bg-[#FFFFFF]/60 p-6 border-t-2 border-[#b85c38]">
                           <h4 className="font-display text-lg font-bold text-[#252321]">
                             {chart.title}
                           </h4>
@@ -317,7 +319,7 @@ function ProjectCard({
                               <div key={item.label}>
                                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm mb-1.5">
                                   <span className="font-medium text-[#252321]">{item.label}</span>
-                                  <span className="font-display font-bold text-[#B85C38]">
+                                  <span className="font-display font-bold text-[#b85c38]">
                                     <AnimatedNumber
                                       value={item.value}
                                       suffix={item.unit}
@@ -338,7 +340,7 @@ function ProjectCard({
                                       delay: idx * 0.06,
                                       ease: EDITORIAL_EASE
                                     }}
-                                    className="h-full rounded-full bg-[#B85C38]"
+                                    className="h-full rounded-full bg-[#b85c38]"
                                   />
                                 </div>
                                 {item.note && (
@@ -363,13 +365,14 @@ function ProjectCard({
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.article>
+      </motion.article>
+    </JellyCard>
   );
 }
 
 export function ProjectsSection() {
   return (
-    <section id="projects" className="bg-[#F4F0E8] py-20 sm:py-28 border-b border-[#252321]/10">
+    <section id="projects" className="bg-[#FFFFFF] py-20 sm:py-28 border-b border-[#252321]/12">
       <div className="editorial-container">
         <SectionHeading
           indexNumber="04"

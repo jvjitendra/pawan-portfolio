@@ -20,7 +20,7 @@ export function OptionalVerifiedSections() {
     <>
       {/* CERTIFICATIONS — Rendered only when actual credentials exist */}
       {certs.length > 0 && (
-        <section id="certifications" className="bg-[#F4F0E8] py-16 sm:py-22 border-b border-[#252321]/10">
+        <section id="certifications" className="bg-[#f4f0e8] py-16 sm:py-22 border-b border-[#252321]/10">
           <div className="editorial-container">
             <SectionHeading
               indexNumber="06"
@@ -42,10 +42,10 @@ export function OptionalVerifiedSections() {
                   variants={fadeSlideUp(16, 0.45)}
                   whileHover={{ y: -3 }}
                   transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                  className="bg-white p-6 border-t-2 border-[#B85C38] flex flex-col justify-between"
+                  className="bg-white p-6 border-t-2 border-[#b85c38] flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-[#B85C38]">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-[#b85c38]">
                       <Award className="h-4 w-4" aria-hidden="true" />
                       {cert.completionDate && <span>{cert.completionDate}</span>}
                     </div>
@@ -59,7 +59,7 @@ export function OptionalVerifiedSections() {
                       href={cert.credentialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#B85C38] hover:underline"
+                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#b85c38] hover:underline"
                     >
                       View Credential <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
@@ -72,7 +72,7 @@ export function OptionalVerifiedSections() {
       )}
 
       {/* 06 — ACADEMIC & RESEARCH HIGHLIGHTS */}
-      <section id="achievements" className="bg-[#F4F0E8] py-16 sm:py-24 border-b border-[#252321]/10">
+      <section id="achievements" className="bg-[#f4f0e8] py-16 sm:py-24 border-b border-[#252321]/10">
         <div className="editorial-container">
           <SectionHeading
             indexNumber="06"
@@ -94,7 +94,7 @@ export function OptionalVerifiedSections() {
                 variants={fadeSlideUp(16, 0.5)}
                 whileHover={{ y: -3 }}
                 transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                className="h-full bg-white p-6 sm:p-7 border-t-2 border-[#252321] hover:border-[#B85C38] transition-colors flex flex-col justify-between"
+                className="h-full bg-white p-6 sm:p-7 border-t-2 border-[#252321] hover:border-[#b85c38] transition-colors flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 min-h-[2.25rem]">
@@ -102,11 +102,11 @@ export function OptionalVerifiedSections() {
                       {ach.context}
                     </span>
                     <motion.span whileHover={{ scale: 1.15 }} className="shrink-0">
-                      <CheckCircle2 className="h-4 w-4 text-[#B85C38]" aria-hidden="true" />
+                      <CheckCircle2 className="h-4 w-4 text-[#b85c38]" aria-hidden="true" />
                     </motion.span>
                   </div>
 
-                  <p className="mt-3 font-display text-xl sm:text-2xl font-extrabold text-[#B85C38]">
+                  <p className="mt-3 font-display text-xl sm:text-2xl font-extrabold text-[#b85c38]">
                     {ach.metric}
                   </p>
 
@@ -146,9 +146,9 @@ export function OptionalVerifiedSections() {
                     variants={fadeSlideUp(12, 0.4)}
                     whileHover={{ y: -3 }}
                     transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                    className="bg-[#F4F0E8]/60 p-5 border-t-2 border-[#B85C38] flex items-center gap-3"
+                    className="bg-[#f4f0e8]/60 p-5 border-t-2 border-[#b85c38] flex items-center gap-3"
                   >
-                    <Sparkles className="h-4 w-4 text-[#B85C38] shrink-0" aria-hidden="true" />
+                    <Sparkles className="h-4 w-4 text-[#b85c38] shrink-0" aria-hidden="true" />
                     <div>
                       <p className="font-display font-bold text-[#252321]">{hobby.name}</p>
                       <p className="text-xs text-[#252321]/68">{hobby.category}</p>
@@ -183,18 +183,18 @@ export function OptionalVerifiedSections() {
                   variants={fadeSlideUp(14, 0.45)}
                   whileHover={{ y: -3 }}
                   transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                  className="bg-[#F4F0E8]/55 p-6 sm:p-7 border-t-2 border-[#B85C38]"
+                  className="bg-[#f4f0e8]/55 p-6 sm:p-7 border-t-2 border-[#b85c38]"
                 >
                   <div className="flex items-center justify-between gap-3 mb-4">
                     <div className="flex items-center gap-3">
-                      <span className="h-9 w-9 rounded-full bg-white flex items-center justify-center text-[#B85C38]">
+                      <span className="h-9 w-9 rounded-full bg-white flex items-center justify-center text-[#b85c38]">
                         <Globe2 className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <h3 className="font-display text-xl font-bold text-[#252321]">
                         {lang.language}
                       </h3>
                     </div>
-                    <span className="rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-[#B85C38]">
+                    <span className="rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-[#b85c38]">
                       {lang.proficiency}
                     </span>
                   </div>
@@ -205,7 +205,7 @@ export function OptionalVerifiedSections() {
                       whileInView={{ width: `${lang.levelRatio}%` }}
                       viewport={{ once: true }}
                       transition={{ duration: 0.8, delay: idx * 0.1, ease: EDITORIAL_EASE }}
-                      className="h-full rounded-full bg-[#B85C38]"
+                      className="h-full rounded-full bg-[#b85c38]"
                     />
                   </div>
                 </motion.div>

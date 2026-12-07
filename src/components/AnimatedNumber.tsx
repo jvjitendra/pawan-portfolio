@@ -18,7 +18,7 @@ export function AnimatedNumber({
   suffix = '',
   durationMs = 1100,
   delayMs = 0,
-  replayOnReenter = true
+  replayOnReenter = false
 }: AnimatedNumberProps) {
   const prefersReduced = useReducedMotion();
   const elementRef = useRef<HTMLSpanElement | null>(null);

@@ -271,8 +271,8 @@ def build_pdf(data: dict) -> None:
         pagesize=A4,
         leftMargin=12.5 * mm,
         rightMargin=12.5 * mm,
-        topMargin=9.5 * mm,
-        bottomMargin=8.5 * mm,
+        topMargin=8.0 * mm,
+        bottomMargin=7.5 * mm,
         title=f"{data['personal']['fullName']} - Resume",
         author=data["personal"]["fullName"],
         subject="BBA General Management ATS Resume",
@@ -293,33 +293,33 @@ def build_pdf(data: dict) -> None:
         "section": ParagraphStyle(
             "SectionHeading",
             fontName="Helvetica-Bold",
-            fontSize=9.5,
-            leading=11.2,
+            fontSize=9.0,
+            leading=10.5,
             alignment=TA_LEFT,
             textColor=HexColor(NAVY),
-            spaceBefore=6.2,
-            spaceAfter=1.5,
+            spaceBefore=4.5,
+            spaceAfter=1.2,
             keepWithNext=True,
         ),
         "body": ParagraphStyle(
             "BodyText",
             fontName="Helvetica",
-            fontSize=8.35,
-            leading=11.2,
+            fontSize=8.0,
+            leading=10.2,
             alignment=TA_JUSTIFY,
             textColor=HexColor(BLACK),
-            spaceAfter=2.2,
+            spaceAfter=1.5,
         ),
         "bullet": ParagraphStyle(
             "BulletItem",
             fontName="Helvetica",
-            fontSize=8.25,
-            leading=11.0,
+            fontSize=7.9,
+            leading=10.0,
             alignment=TA_JUSTIFY,
             leftIndent=10,
             firstLineIndent=-7,
             textColor=HexColor(BLACK),
-            spaceAfter=1.6,
+            spaceAfter=1.2,
         ),
         "proj_title": ParagraphStyle(
             "ProjectTitle",
@@ -407,7 +407,14 @@ def build_pdf(data: dict) -> None:
         for bullet in proj["resumeBullets"]:
             story.append(Paragraph(f"•  {split_label_colon(bullet)}", styles["bullet"]))
 
-    # 4. Leadership & Event Coordination (Co-Curricular Support Activity)
+    # 4. University-Level Leadership & Campaign Operations (separate from formal Work Experience)
+    univ_lead = data.get("universityLeadership")
+    if univ_lead:
+        add_section("University-Level Leadership & Campaign Operations")
+        for bullet in univ_lead.get("resumeBullets", []):
+            story.append(Paragraph(f"•  {split_label_colon(bullet)}", styles["bullet"]))
+
+    # 5. Leadership & Event Coordination (Co-Curricular Support Activity)
     add_section("Leadership & Event Coordination")
     for lead in data["leadership"]:
         story.append(
@@ -459,16 +466,21 @@ def build_pdf(data: dict) -> None:
                 cert_html = f"•  <b>{cert['name']}</b> — {cert['issuer']}{date_part}"
             story.append(Paragraph(cert_html, styles["bullet"]))
 
-    # 7. Languages & optional confirmed Hobbies
+    # 7. Languages & Hobbies & Interests
     verified_langs = [x for x in data.get("languages", []) if x.get("verified")]
-    verified_hobbies = [x for x in data.get("hobbies", []) if x.get("verified")]
+    verified_hobbies = [x["name"] for x in data.get("hobbies", []) if x.get("verified")] or [
+        "Reading Books",
+        "Listening to Music",
+        "Travelling & Exploring New Places",
+        "Personal Learning & Development",
+    ]
     if verified_langs or verified_hobbies:
-        add_section("Languages" if not verified_hobbies else "Languages & Interests")
+        add_section("Languages & Interests")
         if verified_langs:
             lang_line = "  |  ".join(f"<b>{l['language']}</b> — {l['proficiency']}" for l in verified_langs)
             story.append(Paragraph(f"•  {lang_line}", styles["bullet"]))
         if verified_hobbies:
-            hob_str = ", ".join(h["name"] for h in verified_hobbies)
+            hob_str = "  |  ".join(verified_hobbies)
             story.append(Paragraph(f"•  <b>Hobbies & Interests:</b> {hob_str}", styles["bullet"]))
 
     doc.build(story)
@@ -726,14 +738,19 @@ def build_docx(data: dict) -> None:
             add_bullet_with_colon(f"{cert['name']} — {cert['issuer']}{date_part}")
 
     verified_langs = [x for x in data.get("languages", []) if x.get("verified")]
-    verified_hobbies = [x for x in data.get("hobbies", []) if x.get("verified")]
+    verified_hobbies = [x["name"] for x in data.get("hobbies", []) if x.get("verified")] or [
+        "Reading Books",
+        "Listening to Music",
+        "Travelling & Exploring New Places",
+        "Personal Learning & Development",
+    ]
     if verified_langs or verified_hobbies:
-        add_section_heading("Languages" if not verified_hobbies else "Languages & Interests")
+        add_section_heading("Languages & Interests")
         if verified_langs:
             lang_str = "  |  ".join(f"{l['language']} — {l['proficiency']}" for l in verified_langs)
             add_bullet_with_colon(lang_str)
         if verified_hobbies:
-            add_bullet_with_colon(f"Hobbies & Interests: {', '.join(h['name'] for h in verified_hobbies)}")
+            add_bullet_with_colon(f"Hobbies & Interests: {'  |  '.join(verified_hobbies)}")
 
     doc.save(str(DOCX_PATH))
     print(f"Generated 1-page justified DOCX resume with icons & hyperlinks: {DOCX_PATH}")
