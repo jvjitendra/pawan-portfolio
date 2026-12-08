@@ -1,4 +1,4 @@
-import { Briefcase, Github, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
+import { Briefcase, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
 import { profileData } from '../data/profile';
 
 export function Footer() {
@@ -40,17 +40,6 @@ export function Footer() {
             <Linkedin className="h-3.5 w-3.5 text-[#d9a477]" aria-hidden="true" />
             LinkedIn
           </a>
-          {profileData.contact.githubUrl && (
-            <a
-              href={profileData.contact.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-[#d9a477] transition-colors"
-            >
-              <Github className="h-3.5 w-3.5 text-[#d9a477]" aria-hidden="true" />
-              GitHub
-            </a>
-          )}
           {profileData.contact.portfolioUrl && (
             <a
               href={profileData.contact.portfolioUrl}
