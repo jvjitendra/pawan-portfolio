@@ -504,7 +504,7 @@ export const verifiedProfile = {
   universityLeadership: {
     sectionTitle: 'University-Level Leadership & Campaign Operations',
     overview:
-      'Led end-to-end university-level campaign operations across ~6–10 campaigns, coordinating ~12–15 students per campaign, ~50 performance indicators in weekly reviews, and ~320 forms across all campaigns.',
+      'Directed end-to-end university-level campaign operations across 6 to 10 campaigns, selecting and coordinating teams of 12 to 15 students per campaign while tracking 50 performance indicators in weekly reviews and 320 forms across all initiatives.',
     metrics: [
       { label: 'University Campaigns', value: '~6–10', context: 'End-to-end campaign operations' },
       { label: 'Students per Campaign', value: '~12–15', context: 'Selected & coordinated team' },
