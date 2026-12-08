@@ -25,7 +25,8 @@ export function AnimatedNumber({
   const activeRunRef = useRef(false);
   const completedRef = useRef(false);
 
-  const [display, setDisplay] = useState<number>(() => (prefersReduced ? value : 0));
+  const startVal = decimals > 0 ? Math.min(0.1, value) : value >= 1 ? 1 : 0;
+  const [display, setDisplay] = useState<number>(() => (prefersReduced ? value : startVal));
 
   useEffect(() => {
     if (prefersReduced) {
@@ -55,7 +56,7 @@ export function AnimatedNumber({
     const startCount = () => {
       if (activeRunRef.current || completedRef.current) return;
       activeRunRef.current = true;
-      setDisplay(0);
+      setDisplay(startVal);
 
       const beginFrameLoop = () => {
         const startTime = performance.now();
@@ -63,7 +64,7 @@ export function AnimatedNumber({
         const tick = (now: number) => {
           const t = Math.min(1, (now - startTime) / durationMs);
           const eased = 1 - Math.pow(1 - t, 4);
-          setDisplay(value * eased);
+          setDisplay(startVal + (value - startVal) * eased);
 
           if (t < 1) {
             rafId = requestAnimationFrame(tick);
@@ -89,7 +90,7 @@ export function AnimatedNumber({
       cancelTimers();
       activeRunRef.current = false;
       completedRef.current = false;
-      setDisplay(0);
+      setDisplay(startVal);
     };
 
     const observer = new IntersectionObserver(
