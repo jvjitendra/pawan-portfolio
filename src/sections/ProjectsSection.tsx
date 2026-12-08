@@ -94,9 +94,32 @@ function ProjectCard({
                   durationMs={1050}
                   delayMs={mIdx * 90}
                 />
-              ) : (
-                m.value
-              )}
+              ) : (() => {
+                const rangeMatch = m.value.match(/^(\D*)(\d+)\s*([-–])\s*(\D*)(\d+)(\D*)$/);
+                if (rangeMatch) {
+                  return (
+                    <>
+                      {rangeMatch[1]}
+                      <AnimatedNumber value={Number(rangeMatch[2])} />
+                      {` ${rangeMatch[3]} `}
+                      {rangeMatch[4]}
+                      <AnimatedNumber value={Number(rangeMatch[5])} />
+                      {rangeMatch[6]}
+                    </>
+                  );
+                }
+                const singleMatch = m.value.match(/^(\D*)(\d+(?:\.\d+)?)(\D*)$/);
+                if (singleMatch) {
+                  return (
+                    <AnimatedNumber
+                      value={Number(singleMatch[2])}
+                      prefix={singleMatch[1]}
+                      suffix={singleMatch[3]}
+                    />
+                  );
+                }
+                return m.value;
+              })()}
             </p>
             {m.context && <p className="mt-1 text-xs text-[#252321]/70">{m.context}</p>}
           </div>
