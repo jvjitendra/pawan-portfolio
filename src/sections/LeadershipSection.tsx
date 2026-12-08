@@ -52,7 +52,6 @@ export function LeadershipSection() {
                     if (rangeMatch) {
                       return (
                         <>
-                          {rangeMatch[1]}
                           <AnimatedNumber value={Number(rangeMatch[2])} />
                           –
                           <AnimatedNumber value={Number(rangeMatch[3])} />
@@ -65,7 +64,7 @@ export function LeadershipSection() {
                       return (
                         <AnimatedNumber
                           value={Number(singleMatch[2])}
-                          prefix={singleMatch[1]}
+                          prefix={singleMatch[1].replace(/~/g, '')}
                           suffix={singleMatch[3]}
                         />
                       );
