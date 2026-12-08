@@ -30,24 +30,39 @@ export function Navbar() {
 
   useEffect(() => {
     const sectionIds = ['top', ...NAV_ITEMS.map((i) => i.id)];
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveId(visible[0].target.id);
+    const updateActiveSection = () => {
+      const scrollPos = window.scrollY + 140;
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+      if (atBottom) {
+        setActiveId('contact');
+        return;
+      }
+
+      let current = 'top';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= scrollPos) {
+          current = id;
         }
-      },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.25, 0.5] }
-    );
+      }
+      setActiveId(current);
+    };
 
-    sectionIds.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
+    const onHashChange = () => {
+      const hashId = window.location.hash.replace('#', '');
+      if (hashId && sectionIds.includes(hashId)) {
+        setActiveId(hashId);
+      }
+    };
 
-    return () => observer.disconnect();
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, []);
 
   return (
