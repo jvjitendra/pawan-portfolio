@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { motion } from 'framer-motion';
 import { Award, CalendarCheck2, CheckCircle2, Users } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
@@ -46,7 +47,31 @@ export function LeadershipSection() {
                 className="rounded-xl bg-[#FFFFFF] text-[#252321] border-b-4 border-[#d9a477] p-5 shadow-md"
               >
                 <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#252321]">
-                  {m.value}
+                  {(() => {
+                    const rangeMatch = m.value.match(/^(\D*)(\d+)\s*[–-]\s*(\d+)(\D*)$/);
+                    if (rangeMatch) {
+                      return (
+                        <>
+                          {rangeMatch[1]}
+                          <AnimatedNumber value={Number(rangeMatch[2])} />
+                          –
+                          <AnimatedNumber value={Number(rangeMatch[3])} />
+                          {rangeMatch[4]}
+                        </>
+                      );
+                    }
+                    const singleMatch = m.value.match(/^(\D*)(\d+(?:\.\d+)?)(\D*)$/);
+                    if (singleMatch) {
+                      return (
+                        <AnimatedNumber
+                          value={Number(singleMatch[2])}
+                          prefix={singleMatch[1]}
+                          suffix={singleMatch[3]}
+                        />
+                      );
+                    }
+                    return m.value;
+                  })()}
                 </p>
                 <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#252321]">
                   {m.label}
