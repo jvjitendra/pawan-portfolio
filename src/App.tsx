@@ -2,7 +2,6 @@ import { MotionConfig } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { KairoChatbot } from './components/KairoChatbot';
-import { UniversalCharIntro } from './components/UniversalCharIntro';
 import { HeroSection } from './sections/HeroSection';
 import { AboutSection } from './sections/AboutSection';
 import { EducationSection } from './sections/EducationSection';
@@ -35,7 +34,6 @@ export default function App() {
         </main>
         <Footer />
         <KairoChatbot />
-        <UniversalCharIntro />
       </div>
     </MotionConfig>
   );
